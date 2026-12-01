@@ -2,58 +2,85 @@ using System;
 using UnityEngine;
 using UnityEngine.UI;
 
-
 [Serializable]
-public class PauseMenu : IDisposable
+public sealed class PauseMenu : IDisposable
 {
     [SerializeField] private Canvas pauseCanvas;
     [SerializeField] private Button resumeButton;
     [SerializeField] private Button retryButton;
     [SerializeField] private Button menuButton;
+    [SerializeField] private GameObject actionsPanel;
+    [SerializeField] private GameObject optionsPanel;
+    [SerializeField] private Button optionsButton;
+    [SerializeField] private Button backButton;
+    [SerializeField] private SliderController volumeSlider;
 
     private readonly ScenesController scenes = new ScenesController();
     private bool isPaused;
+    private float previousTimeScale;
+    private IGameAudio audio;
 
-    // true solo si se asignaron todas las referencias en el Inspector.
     public bool IsConfigured => pauseCanvas != null && resumeButton != null
-                                && retryButton != null && menuButton != null;
+        && retryButton != null && menuButton != null && actionsPanel != null
+        && optionsPanel != null && optionsButton != null && backButton != null;
 
-    public void Initialize()
+    public void Initialize(IGameAudio gameAudio)
     {
-        // El menú arranca oculto. Se apaga el componente Canvas (como hace el tutorial),
-        // en vez de desactivar todo el objeto.
-        pauseCanvas.enabled = false;
-
-        // Se le dice a cada botón qué método ejecutar al tocarlo, por código.
+        audio = gameAudio;
+        pauseCanvas.gameObject.SetActive(false);
+        volumeSlider?.Initialize(audio);
         resumeButton.onClick.AddListener(Resume);
         retryButton.onClick.AddListener(Retry);
         menuButton.onClick.AddListener(BackToMenu);
+        optionsButton.onClick.AddListener(ShowOptions);
+        backButton.onClick.AddListener(ShowActions);
     }
 
     public void TogglePause()
     {
-        if (isPaused) Resume();
-        else Pause();
+        if (isPaused)
+        {
+            if (optionsPanel.activeSelf) ShowActions();
+            else Resume();
+            return;
+        }
+
+        previousTimeScale = Time.timeScale;
+        isPaused = true;
+        Time.timeScale = 0f;
+        audio?.SetPaused(true);
+        pauseCanvas.gameObject.SetActive(true);
+        ShowActions();
     }
 
-    private void Pause()
+    private void ShowActions()
     {
-        isPaused = true;
-        if (ServiceLocator.TryGet<IGameAudio>(out var audio)) audio.SetPaused(true);
-        pauseCanvas.enabled = true;
-        // PENDIENTE: frenar la lógica del juego cuando esté el Custom Update Manager.
+        optionsPanel.SetActive(false);
+        actionsPanel.SetActive(true);
+        resumeButton.Select();
+    }
+
+    private void ShowOptions()
+    {
+        actionsPanel.SetActive(false);
+        optionsPanel.SetActive(true);
+        backButton.Select();
+    }
+
+    private void RestoreSimulation()
+    {
+        if (!isPaused) return;
+        Time.timeScale = previousTimeScale;
+        audio?.SetPaused(false);
+        isPaused = false;
     }
 
     private void Resume()
     {
-        isPaused = false;
-        if (ServiceLocator.TryGet<IGameAudio>(out var audio)) audio.SetPaused(false);
-        pauseCanvas.enabled = false;
-        // PENDIENTE: reanudar la lógica del juego cuando esté el Custom Update Manager.
+        RestoreSimulation();
+        pauseCanvas.gameObject.SetActive(false);
     }
 
-    // Antes de cambiar de escena se reanuda el juego, para que la próxima
-    // partida (o el menú) no arranque pausada.
     private void Retry()
     {
         Resume();
@@ -66,11 +93,14 @@ public class PauseMenu : IDisposable
         scenes.BackToMenu();
     }
 
-    // Lo que se suscribe, se desuscribe (Unidad 03: evitar memory leaks).
     public void Dispose()
     {
+        RestoreSimulation();
+        volumeSlider?.Dispose();
         if (resumeButton != null) resumeButton.onClick.RemoveListener(Resume);
         if (retryButton != null) retryButton.onClick.RemoveListener(Retry);
         if (menuButton != null) menuButton.onClick.RemoveListener(BackToMenu);
+        if (optionsButton != null) optionsButton.onClick.RemoveListener(ShowOptions);
+        if (backButton != null) backButton.onClick.RemoveListener(ShowActions);
     }
 }

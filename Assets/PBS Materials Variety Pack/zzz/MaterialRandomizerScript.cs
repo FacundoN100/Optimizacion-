@@ -1,6 +1,7 @@
-using System.Collections;
 using System.Collections.Generic;
+#if UNITY_EDITOR
 using UnityEditor;
+#endif
 using UnityEngine;
 
 public class MaterialRandomizerScript : MonoBehaviour
@@ -22,6 +23,7 @@ public class MaterialRandomizerScript : MonoBehaviour
 		}
     }
 
+#if UNITY_EDITOR
     public void findMaterials()
     {
         string[] guids = AssetDatabase.FindAssets("t:Material", new[] { "Assets/PBS Materials Variety Pack/" });
@@ -36,6 +38,8 @@ public class MaterialRandomizerScript : MonoBehaviour
             }
         }
     }
+
+#endif
 
     public void findMaterialSpheres()
     {

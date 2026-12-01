@@ -1,5 +1,5 @@
+#if UNITY_EDITOR
 using UnityEngine;
-using System.Collections;
 using UnityEditor;
 
 [CustomEditor(typeof(MaterialRandomizerScript))]
@@ -24,3 +24,4 @@ public class MaterialRandomizer : Editor
         }
     }
 }
+#endif

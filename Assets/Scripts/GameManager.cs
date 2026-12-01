@@ -5,9 +5,8 @@ using UnityEngine.InputSystem;
 [DefaultExecutionOrder(-100)]
 public class GameManager : MonoBehaviour, IGameplayControl
 {
-    [SerializeField] private List<GameObject> pointsArcs = new List<GameObject>();
-    [SerializeField] private int arcsToActivate;
     [SerializeField] private CarController carController;
+    [SerializeField] private DrivingControlsFeedback controlsFeedback;
     [SerializeField] private Clock clock;
     [SerializeField] private ScriptMenu menu;
     [SerializeField] private SkinSelectorUI skinSelector;
@@ -15,36 +14,37 @@ public class GameManager : MonoBehaviour, IGameplayControl
     [SerializeField] private MenuAtmosphere menuAtmosphere = new MenuAtmosphere();
     [SerializeField] private GameObject[] modelObjects;
     [SerializeField] private FinishLine finishLine;
-    [SerializeField] private PointsArc[] collectibleArcs;
     [SerializeField] private CombatSystem combat;
 
     private CustomUpdateManager updateManager;
     private CarCameraFollow cameraFollow;
     private PlayerAudioListener audioListener;
     private VehicleAudio carAudio;
-    private DrivingControlsFeedback controlsFeedback;
     private ApplyModel model;
     private readonly ScenesController scenes = new ScenesController();
-    private Dictionary<Collider, PointsArc> arcsByTrigger;
+    public bool CanPause { get; private set; }
 
     private void Awake()
     {
         if (carController != null && carController.IsConfigured)
         {
             carController.Initialize();
-            controlsFeedback = new DrivingControlsFeedback(carController.Body.GetComponent<PlayerInput>());
-            cameraFollow = new CarCameraFollow(carController.Body, Camera.main);
-            audioListener = new PlayerAudioListener(carController.Body, Camera.main);
+            controlsFeedback?.Initialize(carController.Input);
+            Camera sceneCamera = Camera.main;
+            cameraFollow = new CarCameraFollow(carController.Body, sceneCamera);
+            audioListener = new PlayerAudioListener(carController.Body, sceneCamera);
             if (ServiceLocator.TryGet<IGameAudio>(out var audio))
+            {
                 carAudio = audio.CreateVehicleAudio(carController.Body, false, carController.SpeedLimit);
+                carAudio?.SetRunning(false);
+            }
         }
         if (clock != null && clock.IsConfigured) clock.Initialize(OnTimeExpired);
         if (menu != null && menu.IsConfigured) menu.Initialize(ServiceLocator.Get<IAudioSettings>());
         if (skinSelector != null && skinSelector.IsConfigured) skinSelector.Initialize();
         if (garage != null && garage.IsConfigured) garage.Initialize();
         if (menuAtmosphere != null && menuAtmosphere.IsConfigured) menuAtmosphere.Initialize();
-        ConfigureCollectibles();
-        ConfigurePointArcs();
+        finishLine?.Initialize(OnRaceFinished);
         ConfigureModels();
         if (combat != null && combat.IsConfigured && carController != null && carController.IsConfigured)
             combat.Initialize(carController.Body, OnPlayerDied);
@@ -59,39 +59,9 @@ public class GameManager : MonoBehaviour, IGameplayControl
         ServiceLocator.Register<IGameplayControl>(this);
     }
 
-    private void ConfigureCollectibles()
-    {
-        finishLine?.Initialize(OnRaceFinished);
-        if (collectibleArcs == null || collectibleArcs.Length == 0) return;
-        arcsByTrigger = new Dictionary<Collider, PointsArc>(collectibleArcs.Length);
-        foreach (PointsArc arc in collectibleArcs)
-        {
-            if (arc == null || arc.Trigger == null) continue;
-            arc.Initialize(finishLine);
-            arcsByTrigger.Add(arc.Trigger, arc);
-        }
-    }
-
     private void OnTriggerEnter(Collider other)
     {
-        if (other == null || !CompareTag("Player")) return;
-        if (arcsByTrigger != null && arcsByTrigger.TryGetValue(other, out PointsArc arc))
-            arc.Collect();
-        else if (finishLine != null && other == finishLine.Trigger)
-            finishLine.Complete(Time.timeSinceLevelLoad);
-    }
-
-    private void ConfigurePointArcs()
-    {
-        int countToActivate = Mathf.Min(arcsToActivate, pointsArcs.Count);
-        List<GameObject> tempList = new List<GameObject>(pointsArcs);
-        for (int i = 0; i < countToActivate; i++)
-        {
-            int randomIndex = Random.Range(0, tempList.Count);
-            GameObject arc = tempList[randomIndex];
-            if (arc != null) arc.SetActive(false);
-            tempList.RemoveAt(randomIndex);
-        }
+        if (other != null && CompareTag("Player")) finishLine?.HandleTrigger(other);
     }
 
     private void ConfigureModels()
@@ -110,6 +80,7 @@ public class GameManager : MonoBehaviour, IGameplayControl
     private void TickFrame(float deltaTime, float unscaledDeltaTime)
     {
         if (this == null || !isActiveAndEnabled) return;
+        if (deltaTime <= 0f) return;
         clock?.Tick(deltaTime, unscaledDeltaTime);
         controlsFeedback?.Tick(unscaledDeltaTime);
         menuAtmosphere?.Tick(unscaledDeltaTime);
@@ -144,8 +115,8 @@ public class GameManager : MonoBehaviour, IGameplayControl
 
     private void OnRaceFinished()
     {
+        SetCarMovement(false);
         carController?.SetDriftSmokeEnabled(false);
-        carAudio?.SetRunning(false);
         StopClock();
         combat?.Stop();
     }
@@ -169,7 +140,6 @@ public class GameManager : MonoBehaviour, IGameplayControl
         audioListener?.Dispose();
         cameraFollow?.Dispose();
         carAudio?.Dispose();
-        controlsFeedback?.Dispose();
         combat?.Dispose();
         StopAllCoroutines();
         model?.Dispose();
@@ -177,12 +147,19 @@ public class GameManager : MonoBehaviour, IGameplayControl
         menuAtmosphere?.Dispose();
     }
 
-    public void SetCarMovement(bool enabled)
+    public void BeginRace()
     {
+        clock?.StartCounting();
+        combat?.BeginRace();
+        SetCarMovement(true);
+    }
+
+    private void SetCarMovement(bool enabled)
+    {
+        CanPause = enabled;
         carController?.SetMovementEnabled(enabled);
         carAudio?.SetRunning(enabled);
     }
-    public void StartClock() => clock?.StartCounting();
     public void StopClock() => clock?.Stop();
     public void Break(InputAction.CallbackContext context) => carController?.Break(context);
 

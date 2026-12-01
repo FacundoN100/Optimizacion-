@@ -1,5 +1,3 @@
-using System.Collections;
-using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.UI;
@@ -10,12 +8,11 @@ public class TutorialManager : MonoBehaviour
     [SerializeField] private Image image;
     [SerializeField] private Canvas canvas;
     [SerializeField] private PauseMenu pauseMenu;
+    [SerializeField] private Button pauseButton;
 
-    
     private IGameplayControl gameplay;
-    private int currentIndex = 0;
+    private int currentIndex;
 
-    
     private void Awake()
     {
         gameplay = ServiceLocator.Get<IGameplayControl>();
@@ -24,25 +21,33 @@ public class TutorialManager : MonoBehaviour
         {
             image.sprite = sprites[currentIndex];
         }
-        gameplay.SetCarMovement(false);
 
-        if (pauseMenu != null && pauseMenu.IsConfigured) pauseMenu.Initialize();
+        if (pauseMenu != null && pauseMenu.IsConfigured)
+        {
+            pauseMenu.Initialize(ServiceLocator.Get<IGameAudio>());
+            if (pauseButton != null)
+            {
+                pauseButton.gameObject.SetActive(false);
+                pauseButton.onClick.AddListener(TogglePauseFromButton);
+            }
+        }
     }
 
-    
     public void TogglePause(InputAction.CallbackContext context)
     {
-       
-        if (!context.performed) return;
 
-        
-        if (canvas.enabled) return;
+        if (context.performed) TogglePauseFromButton();
+    }
 
-        if (pauseMenu != null && pauseMenu.IsConfigured) pauseMenu.TogglePause();
+    private void TogglePauseFromButton()
+    {
+        if (!canvas.enabled && gameplay.CanPause && pauseMenu != null && pauseMenu.IsConfigured)
+            pauseMenu.TogglePause();
     }
 
     public void NextImage()
     {
+        if (!canvas.enabled) return;
         if (currentIndex < sprites.Length - 1)
         {
             currentIndex++;
@@ -50,9 +55,9 @@ public class TutorialManager : MonoBehaviour
         }
         else
         {
-            gameplay.StartClock();
-            gameplay.SetCarMovement(true);
             canvas.enabled = false;
+            gameplay.BeginRace();
+            if (pauseButton != null) pauseButton.gameObject.SetActive(true);
         }
     }
 
@@ -67,6 +72,7 @@ public class TutorialManager : MonoBehaviour
 
     private void OnDestroy()
     {
+        if (pauseButton != null) pauseButton.onClick.RemoveListener(TogglePauseFromButton);
         pauseMenu?.Dispose();
     }
 }

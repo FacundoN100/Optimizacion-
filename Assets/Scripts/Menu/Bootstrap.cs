@@ -3,7 +3,7 @@ using UnityEngine;
 public class Bootstrap : MonoBehaviour
 {
     public static Bootstrap Instance { get; private set; }
-    private AudioManager audio;
+    private AudioManager gameAudio;
     private CustomUpdateManager updates;
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
@@ -23,10 +23,10 @@ public class Bootstrap : MonoBehaviour
         DontDestroyOnLoad(gameObject);
         QualitySettings.vSyncCount = 0;
         Application.targetFrameRate = Application.isMobilePlatform ? 60 : -1;
-        audio = new AudioManager(gameObject, Resources.Load<AudioConfig>("Audio/AudioConfig"));
-        ServiceLocator.Register<IAudioSettings>(audio);
-        ServiceLocator.Register<IGameAudio>(audio);
-        updates = new CustomUpdateManager((delta, unscaled) => audio.Tick(unscaled), null);
+        gameAudio = new AudioManager(gameObject, Resources.Load<AudioConfig>("Audio/AudioConfig"));
+        ServiceLocator.Register<IAudioSettings>(gameAudio);
+        ServiceLocator.Register<IGameAudio>(gameAudio);
+        updates = new CustomUpdateManager((delta, unscaled) => gameAudio.Tick(unscaled), null);
     }
 
     private void OnApplicationPause(bool paused)
@@ -38,9 +38,9 @@ public class Bootstrap : MonoBehaviour
     {
         if (Instance != this) return;
         updates?.Dispose();
-        ServiceLocator.Unregister<IGameAudio>(audio);
-        ServiceLocator.Unregister<IAudioSettings>(audio);
-        audio?.Dispose();
+        ServiceLocator.Unregister<IGameAudio>(gameAudio);
+        ServiceLocator.Unregister<IAudioSettings>(gameAudio);
+        gameAudio?.Dispose();
         Instance = null;
     }
 }

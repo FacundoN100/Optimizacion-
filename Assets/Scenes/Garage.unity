@@ -6388,14 +6388,11 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: be498c0ade1ae1249977f965bb7e9898, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  pointsArcs: []
-  arcsToActivate: 0
   carController:
     MoveSpeed: 50
     MaxSpeed: 15
     Drag: 0.98
     DriftSteerAngle: 20
-    Traction: 1
     Downforce: 5
     body: {fileID: 0}
     playerInput: {fileID: 0}
@@ -6438,13 +6435,15 @@ MonoBehaviour:
     policeCars: []
   modelObjects: []
   finishLine:
+    pointsArcs: []
+    arcsToActivate: 0
+    collectibleArcs: []
     VictoryImage: {fileID: 0}
     timeText: {fileID: 0}
     scoreText: {fileID: 0}
     pointsText: {fileID: 0}
     finalPointsText: {fileID: 0}
     trigger: {fileID: 0}
-  collectibleArcs: []
   combat:
     playerHealth:
       maxHealth: 100

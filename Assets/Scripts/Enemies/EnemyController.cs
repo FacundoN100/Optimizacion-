@@ -4,7 +4,8 @@ public class EnemyController
 {
     public enum Mode { Patrol, Pursue, Attack, AfterAttack, Search, Stopped }
 
-    private const float RamSpeedMultiplier = 2f;
+    private const float RamSpeedMultiplier = 1.1f;
+    private const float MaxAcceleration = 60f;
     private const float PatrolSpeedMultiplier = 0.5f;
     private const float StuckSpeedFactor = 0.2f;
 
@@ -51,6 +52,12 @@ public class EnemyController
         ChooseNearestWaypoint();
         timeSinceLastAttack = settings.AttackCooldown;
         decisionTimer = settings.DecisionInterval + Random.Range(0f, settings.DecisionInterval);
+    }
+
+    public void SetDeployed(bool deployed)
+    {
+        audio?.SetRunning(deployed);
+        transform.gameObject.SetActive(deployed);
     }
 
     public void SetMode(Mode newMode)
@@ -231,9 +238,10 @@ public class EnemyController
 
     private void Move(Vector3 direction, float speed, float deltaTime)
     {
-        Vector3 velocity = direction * speed;
-        velocity.y = body.velocity.y;
-        body.velocity = velocity;
+        Vector3 velocity = body.velocity;
+        Vector3 target = direction * speed;
+        target.y = velocity.y;
+        body.velocity = Vector3.MoveTowards(velocity, target, MaxAcceleration * deltaTime);
 
         if (direction == Vector3.zero) return;
         float angle = Mathf.Atan2(direction.x, direction.z) * Mathf.Rad2Deg;

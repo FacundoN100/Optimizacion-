@@ -43,9 +43,16 @@ public class EnemySystem : IDisposable
             EnemyNavigation navigation = navigationData != null
                 ? new EnemyNavigation(NavMesh.GetSettingsByIndex(0).agentTypeID, radius, enemies.Count) : null;
             EnemyController enemy = new EnemyController(instance, playerBody, route, settings, tree, navigation);
+            enemy.SetDeployed(false);
             enemies.Add(enemy);
             if (enemy.Collider != null) enemiesByCollider.Add(enemy.Collider, enemy);
         }
+    }
+
+    public void Deploy()
+    {
+        if (enemies == null) return;
+        foreach (EnemyController enemy in enemies) enemy.SetDeployed(true);
     }
 
     private Transform[] CleanRoute()

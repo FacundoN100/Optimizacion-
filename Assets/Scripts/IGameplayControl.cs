@@ -3,6 +3,6 @@
 // o se cambian los métodos sin que los que lo usan conozcan al GameManager.
 public interface IGameplayControl
 {
-    void SetCarMovement(bool enabled);
-    void StartClock();
+    bool CanPause { get; }
+    void BeginRace();
 }

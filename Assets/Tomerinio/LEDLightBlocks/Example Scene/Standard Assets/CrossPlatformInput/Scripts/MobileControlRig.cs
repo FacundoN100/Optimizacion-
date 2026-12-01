@@ -95,7 +95,8 @@ namespace UnityStandardAssets.CrossPlatformInput
 #if UNITY_EDITOR
         public void OnActiveBuildTargetChanged(BuildTarget previousTarget, BuildTarget newTarget)
         {
-            CheckEnableControlRig();
+            // Unity can invoke build callbacks on an instance without a scene object.
+            if (this != null) CheckEnableControlRig();
         }
 #endif
     }

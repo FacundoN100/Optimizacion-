@@ -53,7 +53,15 @@ public sealed class Clock
         timer += unscaledDeltaTime;
         if (timer >= 0.5f)
         {
-            if (fpsText != null) fpsText.SetText("{0:0} FPS", frameCount / timer);
+            if (fpsText != null)
+            {
+#if UNITY_ANDROID && DEVELOPMENT_BUILD && !UNITY_EDITOR
+                fpsText.SetText("{0:0} FPS  {1:0} Hz", frameCount / timer,
+                    (float)Screen.currentResolution.refreshRateRatio.value);
+#else
+                fpsText.SetText("{0:0} FPS", frameCount / timer);
+#endif
+            }
             frameCount = 0;
             timer = 0f;
         }

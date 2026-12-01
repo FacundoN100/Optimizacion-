@@ -21,7 +21,7 @@ public sealed class PlayerAudioListener : IDisposable
         listener.transform.SetParent(body.transform, false);
         listener.transform.rotation = cameraTransform.rotation;
         playerListener = listener.AddComponent<AudioListener>();
-        playerListener.velocityUpdateMode = AudioVelocityUpdateMode.Dynamic;
+        playerListener.velocityUpdateMode = AudioVelocityUpdateMode.Fixed;
     }
 
     public void TickRender()

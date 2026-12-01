@@ -27,7 +27,7 @@ public sealed class VehicleAudio : IDisposable
         if (police)
         {
             siren = CreateSource(config.siren, output, 24);
-            siren.dopplerLevel = 0.3f;
+            siren.dopplerLevel = 1f;
             if (config.siren != null)
                 sirenPosition = Mathf.Repeat(body.GetInstanceID() * 0.381966f, 1f) * config.siren.length;
         }
@@ -69,8 +69,8 @@ public sealed class VehicleAudio : IDisposable
 
     public void Tick(float deltaTime)
     {
-        if (!IsAlive || engine == null) return;
-        bool active = running && audible && Body.gameObject.activeInHierarchy;
+        if (!running || !IsAlive || engine == null) return;
+        bool active = audible && Body.gameObject.activeInHierarchy;
         float speed = Vector3.ProjectOnPlane(Body.velocity, Vector3.up).magnitude;
         float throttle = Mathf.Clamp01(speed / maxSpeed);
         engine.pitch = Mathf.Lerp(engine.pitch, Mathf.Lerp(0.8f, 2.1f, throttle), 1f - Mathf.Exp(-6f * deltaTime));
@@ -79,7 +79,7 @@ public sealed class VehicleAudio : IDisposable
         {
             if (!AudioListener.pause && siren.clip != null && siren.clip.length > 0f)
                 sirenPosition = siren.isPlaying ? siren.time
-                    : Mathf.Repeat(sirenPosition + (running ? deltaTime : 0f), siren.clip.length);
+                    : Mathf.Repeat(sirenPosition + deltaTime, siren.clip.length);
             SetVolume(siren, active ? 0.55f : 0f, deltaTime);
         }
     }

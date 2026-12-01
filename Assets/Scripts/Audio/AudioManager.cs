@@ -12,6 +12,10 @@ public sealed class AudioManager : IGameAudio, IDisposable
 {
     private const string VolumeKey = "Audio.MasterVolume";
     private static readonly ProfilerMarker TickMarker = new ProfilerMarker("GameAudio.Tick");
+    private const int PoliceVoiceLimit = 3;
+    private const float PoliceRangeSquared = 80f * 80f;
+    private readonly VehicleAudio[] nearestPatrols = new VehicleAudio[PoliceVoiceLimit];
+    private readonly float[] nearestDistances = new float[PoliceVoiceLimit];
     private readonly AudioConfig config;
     private readonly AudioSource musicA;
     private readonly AudioSource musicB;
@@ -170,25 +174,33 @@ public sealed class AudioManager : IGameAudio, IDisposable
 
     private void UpdatePoliceBudget()
     {
-        for (int i = 0; i < vehicles.Count; i++)
+        for (int slot = 0; slot < PoliceVoiceLimit; slot++)
         {
-            VehicleAudio audio = vehicles[i];
-            if (!audio.IsPolice) continue;
-            if (!audio.IsRunning)
-            {
-                audio.SetAudible(false);
-                continue;
-            }
-            float distance = player != null ? (audio.Body.position - player.position).sqrMagnitude : float.MaxValue;
-            int nearer = 0;
-            for (int j = 0; j < vehicles.Count; j++)
-            {
-                if (j == i || !vehicles[j].IsPolice || !vehicles[j].IsRunning || player == null) continue;
-                float other = (vehicles[j].Body.position - player.position).sqrMagnitude;
-                if (other < distance || (other == distance && j < i)) nearer++;
-            }
-            audio.SetAudible(distance < 80f * 80f && nearer < 3);
+            nearestPatrols[slot] = null;
+            nearestDistances[slot] = PoliceRangeSquared;
         }
+
+        Vector3 listenerPosition = player != null ? player.position : Vector3.zero;
+        foreach (VehicleAudio vehicle in vehicles)
+        {
+            if (!vehicle.IsPolice) continue;
+            vehicle.SetAudible(false);
+            if (!vehicle.IsRunning || player == null) continue;
+
+            float distance = (vehicle.Body.position - listenerPosition).sqrMagnitude;
+            int slot = PoliceVoiceLimit - 1;
+            if (distance >= nearestDistances[slot]) continue;
+            while (slot > 0 && distance < nearestDistances[slot - 1])
+            {
+                nearestDistances[slot] = nearestDistances[slot - 1];
+                nearestPatrols[slot] = nearestPatrols[slot - 1];
+                slot--;
+            }
+            nearestDistances[slot] = distance;
+            nearestPatrols[slot] = vehicle;
+        }
+
+        foreach (VehicleAudio patrol in nearestPatrols) patrol?.SetAudible(true);
     }
 
     public void Dispose()

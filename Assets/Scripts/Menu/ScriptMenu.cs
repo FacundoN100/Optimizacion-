@@ -100,7 +100,11 @@ public sealed class ScriptMenu
 
     public void ExitYes()
     {
+#if UNITY_EDITOR
+        UnityEditor.EditorApplication.isPlaying = false;
+#else
         Application.Quit();
+#endif
     }
 
     public void Dispose() => volumeSlider?.Dispose();

@@ -38,7 +38,7 @@ public static class AsfaltoMenuStyle
         title.enableAutoSizing = true;
         title.fontSizeMin = 16;
         title.fontSizeMax = 112;
-        title.enableWordWrapping = false;
+        title.textWrappingMode = TextWrappingModes.NoWrap;
         title.margin = Vector4.zero;
         title.raycastTarget = false;
         title.overrideColorTags = false;

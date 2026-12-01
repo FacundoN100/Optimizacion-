@@ -16,9 +16,16 @@ public class CombatSystem : IDisposable
     public void Initialize(Rigidbody playerBody, Action playerDied)
     {
         onPlayerDied = playerDied;
-        stopped = false;
+        stopped = true;
         playerHealth.Initialize(OnPlayerDied);
         enemies.Initialize(playerBody, playerHealth);
+    }
+
+    public void BeginRace()
+    {
+        if (!IsConfigured) return;
+        enemies.Deploy();
+        stopped = false;
     }
 
     public void TickPhysics(float deltaTime)

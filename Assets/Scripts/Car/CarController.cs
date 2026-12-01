@@ -5,13 +5,10 @@ using UnityEngine.InputSystem;
 [Serializable]
 public sealed class CarController
 {
-    private const float HandbrakeDeceleration = 12f;
-
-    [SerializeField] private float MoveSpeed = 50f;
-    [SerializeField] private float MaxSpeed = 15f;
-    [SerializeField] private float Drag = 0.98f;
-    [SerializeField] private float DriftSteerAngle = 20f;
-    [SerializeField] private float Traction = 1f;
+    [SerializeField, Min(1f)] private float cruiseSpeed = 54f;
+    [SerializeField, Min(1f)] private float acceleration = 72f;
+    [SerializeField, Range(0.1f, 1f)] private float driftSpeedFraction = 0.78f;
+    [SerializeField] private float DriftSteerAngle = 6f;
     [SerializeField] private float Downforce = 5f;
     [SerializeField] private Rigidbody body;
     [SerializeField] private PlayerInput playerInput;
@@ -20,7 +17,6 @@ public sealed class CarController
 
     private InputAction moveAction;
     private InputAction brakeAction;
-    private Vector3 moveForce;
     private bool isDrifting;
     private bool canMove;
     private bool smokeEnabled;
@@ -29,8 +25,9 @@ public sealed class CarController
 
     public bool IsConfigured => body != null && playerInput != null;
     public Rigidbody Body => body;
+    public PlayerInput Input => playerInput;
     public bool IsSkidding => smokeEmitting;
-    public float SpeedLimit => MaxSpeed;
+    public float SpeedLimit => cruiseSpeed;
 
     public void Initialize()
     {
@@ -38,11 +35,10 @@ public sealed class CarController
             | RigidbodyConstraints.FreezeRotationY | RigidbodyConstraints.FreezeRotationZ;
         body.centerOfMass = new Vector3(0f, -0.5f, 0f);
         body.interpolation = RigidbodyInterpolation.Interpolate;
-        moveForce = Vector3.zero;
         moveAction = null;
         brakeAction = null;
         isDrifting = false;
-        canMove = true;
+        canMove = false;
         smokeEnabled = true;
         smokeEmitting = false;
         smokeGraceRemaining = 0f;
@@ -77,26 +73,30 @@ public sealed class CarController
             brakeAction = actions.FindAction("Break");
         }
         if (brakeAction != null) isDrifting = brakeAction.enabled && brakeAction.IsPressed();
-        Vector2 input = moveAction.ReadValue<Vector2>();
+        float steering = moveAction.ReadValue<Vector2>().x;
         Transform carTransform = body.transform;
-        float steerAngle = isDrifting ? DriftSteerAngle : DriftSteerAngle / 2f;
-        Vector3 previousForce = moveForce;
-        moveForce += carTransform.forward * MoveSpeed * input.y * deltaTime;
-        if (isDrifting)
+        Vector3 planarVelocity = Vector3.ProjectOnPlane(body.velocity, carTransform.up);
+        float speed = planarVelocity.magnitude;
+        float targetSpeed = isDrifting ? cruiseSpeed * driftSpeedFraction : cruiseSpeed;
+        float nextSpeed = Mathf.MoveTowards(speed, targetSpeed, acceleration * deltaTime);
+        // Less lateral grip lets the body turn ahead of its direction of travel during a drift.
+        float grip = isDrifting ? 3.6f : 9f;
+        Vector3 direction = carTransform.forward;
+        if (speed > 0.1f)
         {
-            float brakingSpeed = Mathf.Max(0f, previousForce.magnitude - HandbrakeDeceleration * deltaTime);
-            if (Vector3.Dot(moveForce, previousForce) <= 0f) moveForce = previousForce;
-            moveForce = moveForce.normalized * brakingSpeed;
+            Vector3 travel = planarVelocity / speed;
+            // A head-on impact can reverse travel. Recover around the car's up axis.
+            float headingError = Vector3.SignedAngle(travel, direction, carTransform.up);
+            direction = Quaternion.AngleAxis(headingError * Mathf.Clamp01(grip * deltaTime), carTransform.up) * travel;
         }
-        else moveForce *= Drag;
-        moveForce = Vector3.ClampMagnitude(moveForce, MaxSpeed);
-        body.AddForce(moveForce - body.velocity, ForceMode.VelocityChange);
-        float signedSpeed = Vector3.Dot(moveForce, carTransform.forward);
-        float yaw = input.x * signedSpeed * steerAngle * deltaTime;
+        body.AddForce(direction * nextSpeed - planarVelocity, ForceMode.VelocityChange);
+        float steerAngle = isDrifting ? DriftSteerAngle : DriftSteerAngle * 0.5f;
+        // The wheel must also let the driver turn away from a wall while the car is blocked.
+        float yawRate = Mathf.Max(65f, nextSpeed * steerAngle);
+        float yaw = steering * yawRate * deltaTime;
         body.MoveRotation(body.rotation * Quaternion.Euler(0f, yaw, 0f));
         body.AddForce(-carTransform.up * Downforce, ForceMode.Acceleration);
-        Vector3 planarVelocity = Vector3.ProjectOnPlane(body.velocity, carTransform.up);
-        UpdateDriftSmoke(input.x, planarVelocity, carTransform.right, deltaTime);
+        UpdateDriftSmoke(steering, planarVelocity, carTransform.right, deltaTime);
     }
 
     public void Break(InputAction.CallbackContext context)
