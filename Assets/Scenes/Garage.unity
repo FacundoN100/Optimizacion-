@@ -6402,7 +6402,6 @@ MonoBehaviour:
     maxTime: 100
     timeFillImage: {fileID: 0}
     deathImage: {fileID: 0}
-    fpsText: {fileID: 0}
     owner: {fileID: 0}
   menu:
     MenuPanel: {fileID: 0}

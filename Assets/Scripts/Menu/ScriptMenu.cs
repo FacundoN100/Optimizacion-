@@ -1,6 +1,8 @@
 using System;
+using TMPro;
 using UnityEngine;
 using UnityEngine.SceneManagement;
+using UnityEngine.UI;
 
 [Serializable]
 public sealed class ScriptMenu
@@ -13,11 +15,32 @@ public sealed class ScriptMenu
     [SerializeField] private GameObject ExitPanel;
     [SerializeField] private GameObject SkinPanel;
     [SerializeField] private SliderController volumeSlider;
+    [SerializeField] private Toggle fpsToggle;
+    [SerializeField] private TMP_Text fpsToggleLabel;
+    private FrameRateCounter frameRate;
     public bool IsConfigured => MenuPanel != null;
 
-    public void Initialize(IAudioSettings audioSettings)
+    public void Initialize(IAudioSettings audioSettings, FrameRateCounter frameRate)
     {
+        this.frameRate = frameRate;
         if (volumeSlider != null && volumeSlider.IsConfigured) volumeSlider.Initialize(audioSettings);
+        if (fpsToggle != null)
+        {
+            fpsToggle.SetIsOnWithoutNotify(frameRate.Visible);
+            UpdateFpsLabel(fpsToggle.isOn);
+            fpsToggle.onValueChanged.AddListener(SetFpsVisible);
+        }
+    }
+
+    private void SetFpsVisible(bool visible)
+    {
+        frameRate.SetVisible(visible);
+        UpdateFpsLabel(visible);
+    }
+
+    private void UpdateFpsLabel(bool visible)
+    {
+        if (fpsToggleLabel != null) fpsToggleLabel.text = visible ? "Mostrar FPS: Sí" : "Mostrar FPS: No";
     }
     public void Play()
     {
@@ -107,7 +130,11 @@ public sealed class ScriptMenu
 #endif
     }
 
-    public void Dispose() => volumeSlider?.Dispose();
+    public void Dispose()
+    {
+        volumeSlider?.Dispose();
+        if (fpsToggle != null) fpsToggle.onValueChanged.RemoveListener(SetFpsVisible);
+    }
 
     public void ExitNot()
     {

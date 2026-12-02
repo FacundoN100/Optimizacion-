@@ -40,7 +40,7 @@ public class GameManager : MonoBehaviour, IGameplayControl
             }
         }
         if (clock != null && clock.IsConfigured) clock.Initialize(OnTimeExpired);
-        if (menu != null && menu.IsConfigured) menu.Initialize(ServiceLocator.Get<IAudioSettings>());
+        if (menu != null && menu.IsConfigured) menu.Initialize(ServiceLocator.Get<IAudioSettings>(), Bootstrap.Instance.FrameRate);
         if (skinSelector != null && skinSelector.IsConfigured) skinSelector.Initialize();
         if (garage != null && garage.IsConfigured) garage.Initialize();
         if (menuAtmosphere != null && menuAtmosphere.IsConfigured) menuAtmosphere.Initialize();
@@ -81,7 +81,7 @@ public class GameManager : MonoBehaviour, IGameplayControl
     {
         if (this == null || !isActiveAndEnabled) return;
         if (deltaTime <= 0f) return;
-        clock?.Tick(deltaTime, unscaledDeltaTime);
+        clock?.Tick(deltaTime);
         controlsFeedback?.Tick(unscaledDeltaTime);
         menuAtmosphere?.Tick(unscaledDeltaTime);
     }

@@ -3,6 +3,7 @@ using UnityEngine;
 public class Bootstrap : MonoBehaviour
 {
     public static Bootstrap Instance { get; private set; }
+    public FrameRateCounter FrameRate { get; private set; }
     private AudioManager gameAudio;
     private CustomUpdateManager updates;
 
@@ -26,7 +27,15 @@ public class Bootstrap : MonoBehaviour
         gameAudio = new AudioManager(gameObject, Resources.Load<AudioConfig>("Audio/AudioConfig"));
         ServiceLocator.Register<IAudioSettings>(gameAudio);
         ServiceLocator.Register<IGameAudio>(gameAudio);
-        updates = new CustomUpdateManager((delta, unscaled) => gameAudio.Tick(unscaled), null);
+        var overlay = Instantiate(Resources.Load<GameObject>("FrameRateOverlay"), transform);
+        FrameRate = new FrameRateCounter(overlay);
+        updates = new CustomUpdateManager(TickFrame, null);
+    }
+
+    private void TickFrame(float deltaTime, float unscaledDeltaTime)
+    {
+        gameAudio.Tick(unscaledDeltaTime);
+        FrameRate.Tick(unscaledDeltaTime);
     }
 
     private void OnApplicationPause(bool paused)
