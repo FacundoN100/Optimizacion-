@@ -3,7 +3,7 @@ using UnityEngine;
 using UnityEngine.InputSystem;
 
 [DefaultExecutionOrder(-100)]
-public class GameManager : MonoBehaviour, IGameplayControl
+public class GameManager : MonoBehaviour, IGameplayControl, ICombatEvents
 {
     [SerializeField] private CarController carController;
     [SerializeField] private DrivingControlsFeedback controlsFeedback;
@@ -26,11 +26,11 @@ public class GameManager : MonoBehaviour, IGameplayControl
 
     private void Awake()
     {
+        Camera sceneCamera = Camera.main;
         if (carController != null && carController.IsConfigured)
         {
             carController.Initialize();
             controlsFeedback?.Initialize(carController.Input);
-            Camera sceneCamera = Camera.main;
             cameraFollow = new CarCameraFollow(carController.Body, sceneCamera);
             audioListener = new PlayerAudioListener(carController.Body, sceneCamera);
             if (ServiceLocator.TryGet<IGameAudio>(out var audio))
@@ -47,7 +47,7 @@ public class GameManager : MonoBehaviour, IGameplayControl
         finishLine?.Initialize(OnRaceFinished);
         ConfigureModels();
         if (combat != null && combat.IsConfigured && carController != null && carController.IsConfigured)
-            combat.Initialize(carController.Body, OnPlayerDied, OnWaveStarted, OnWavesCompleted);
+            combat.Initialize(carController.Body, sceneCamera, finishLine, this);
         bool hasVehicle = carController != null && carController.IsConfigured;
         if (hasVehicle
             || (clock != null && clock.IsConfigured)
@@ -61,7 +61,10 @@ public class GameManager : MonoBehaviour, IGameplayControl
 
     private void OnTriggerEnter(Collider other)
     {
-        if (other != null && CompareTag("Player")) finishLine?.HandleTrigger(other);
+        if (other == null || !CompareTag("Player")) return;
+        finishLine?.HandleTrigger(other);
+        // Pastillas de poder.
+        combat?.HandleTrigger(other);
     }
 
     private void ConfigureModels()
@@ -107,11 +110,16 @@ public class GameManager : MonoBehaviour, IGameplayControl
         combat?.HandlePlayerCollision(collision.collider);
     }
 
+    // ---- Avisos del CombatSystem (interfaz ICombatEvents) ----
+
     // Cada oleada nueva reinicia el reloj con su duración (el reloj solo muestra el tiempo).
-    private void OnWaveStarted(float duration) => clock?.StartCounting(duration);
+    public void OnWaveStarted(float duration) => clock?.StartCounting(duration);
 
     // Completar todas las oleadas es la victoria: se muestra la pantalla de la FinishLine.
-    private void OnWavesCompleted() => finishLine?.Complete(Time.timeSinceLevelLoad);
+    public void OnAllWavesCompleted() => finishLine?.Complete(Time.timeSinceLevelLoad);
+
+    // Con poder el auto va más rápido que los patrulleros; sin poder, vuelve a lo normal.
+    public void OnPlayerSpeedChanged(float multiplier) => carController?.SetSpeedMultiplier(multiplier);
 
     private void OnRaceFinished()
     {
@@ -121,7 +129,7 @@ public class GameManager : MonoBehaviour, IGameplayControl
         combat?.Stop();
     }
 
-    private void OnPlayerDied()
+    public void OnPlayerDied()
     {
         SetCarMovement(false);
         StopClock();

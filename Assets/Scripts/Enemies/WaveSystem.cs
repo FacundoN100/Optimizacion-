@@ -12,7 +12,8 @@ using UnityEngine;
 [Serializable]
 public sealed class WaveSystem
 {
-    // Valores por defecto: 2, 4 y 6 patrulleros, cada oleada más larga y más rápida.
+    // Valores por defecto: 2, 4 y 6 patrulleros a la vez, cada oleada más larga y más rápida.
+    // (Los de la escena se cambian desde el Inspector.)
     [SerializeField] private WaveSettings[] waves =
     {
         new WaveSettings(2, 20f, 0.8f),
@@ -27,7 +28,6 @@ public sealed class WaveSystem
     private Action<float> onWaveStarted;
     private Action onAllWavesCompleted;
     private int currentWave;
-    private int spawnedInWave;
     private float waveTimeLeft;
     private float spawnTimer;
     private float breakTimeLeft;
@@ -69,7 +69,8 @@ public sealed class WaveSystem
     {
         if (finished || currentWave < 0) return;
 
-        // Pausa entre oleadas: cuando se termina, arranca la siguiente.
+        // Pausa entre oleadas: los patrulleros que están en la calle siguen
+        // persiguiendo, solo no salen nuevos. Cuando termina, arranca la siguiente.
         if (inBreak)
         {
             breakTimeLeft -= deltaTime;
@@ -80,32 +81,23 @@ public sealed class WaveSystem
         WaveSettings wave = waves[currentWave];
         waveTimeLeft -= deltaTime;
 
-        // Los patrulleros salen de a uno, separados por spawnInterval,
-        // para que no aparezcan todos juntos ni se choquen al salir.
-        if (spawnedInWave < wave.EnemyCount)
+        // "Enemy Count" es cuántos patrulleros tiene que haber en la calle A LA VEZ.
+        // Cada spawnInterval se revisa: si faltan, sale uno más (de a uno, para que
+        // no aparezcan todos juntos). Si en el futuro el jugador destruye uno, se repone.
+        spawnTimer -= deltaTime;
+        if (spawnTimer <= 0f)
         {
-            spawnTimer -= deltaTime;
-            if (spawnTimer <= 0f)
-            {
-                spawner.Spawn(wave.SpeedMultiplier);
-                spawnedInWave++;
-                spawnTimer = spawnInterval;
-            }
+            spawnTimer = spawnInterval;
+            if (spawner.ActiveCount < wave.EnemyCount) spawner.Spawn(wave.SpeedMultiplier);
         }
 
-        // Detección del fin de la oleada:
-        // - se terminó el tiempo, o
-        // - ya salieron todos y no queda ninguno en la calle
-        //   (esto sirve para cuando exista el ataque del jugador).
-        bool timeIsUp = waveTimeLeft <= 0f;
-        bool noEnemiesLeft = spawnedInWave >= wave.EnemyCount && spawner.ActiveCount == 0;
-        if (timeIsUp || noEnemiesLeft) EndWave();
+        // Detección del fin de la oleada: se terminó su tiempo.
+        if (waveTimeLeft <= 0f) EndWave();
     }
 
     private void StartWave(int index)
     {
         currentWave = index;
-        spawnedInWave = 0;
         spawnTimer = 0f; // el primer patrullero sale enseguida
         waveTimeLeft = waves[index].Duration;
         inBreak = false;
@@ -117,11 +109,10 @@ public sealed class WaveSystem
 
     private void EndWave()
     {
-        // Los patrulleros que quedaban abandonan la persecución: vuelven al pool.
-        spawner.DespawnAll();
-
         if (currentWave >= waves.Length - 1)
         {
+            // Última oleada: los patrulleros abandonan la persecución y vuelven al pool.
+            spawner.DespawnAll();
             finished = true;
             if (waveText != null) waveText.SetText("Oleadas completas");
             onAllWavesCompleted?.Invoke();

@@ -22,6 +22,8 @@ public sealed class CarController
     private bool smokeEnabled;
     private bool smokeEmitting;
     private float smokeGraceRemaining;
+    // 1 = velocidad normal. Con la pastilla de poder sube (lo cambia SetSpeedMultiplier).
+    private float speedMultiplier = 1f;
 
     public bool IsConfigured => body != null && playerInput != null;
     public Rigidbody Body => body;
@@ -42,6 +44,7 @@ public sealed class CarController
         smokeEnabled = true;
         smokeEmitting = false;
         smokeGraceRemaining = 0f;
+        speedMultiplier = 1f;
         if (driftSmoke != null)
             foreach (ParticleSystem smoke in driftSmoke)
                 if (smoke != null) smoke.Stop(false, ParticleSystemStopBehavior.StopEmittingAndClear);
@@ -77,7 +80,8 @@ public sealed class CarController
         Transform carTransform = body.transform;
         Vector3 planarVelocity = Vector3.ProjectOnPlane(body.velocity, carTransform.up);
         float speed = planarVelocity.magnitude;
-        float targetSpeed = isDrifting ? cruiseSpeed * driftSpeedFraction : cruiseSpeed;
+        float boostedSpeed = cruiseSpeed * speedMultiplier;
+        float targetSpeed = isDrifting ? boostedSpeed * driftSpeedFraction : boostedSpeed;
         float nextSpeed = Mathf.MoveTowards(speed, targetSpeed, acceleration * deltaTime);
         // Less lateral grip lets the body turn ahead of its direction of travel during a drift.
         float grip = isDrifting ? 3.6f : 9f;
@@ -108,6 +112,9 @@ public sealed class CarController
             if (!isDrifting) StopDriftSmoke();
         }
     }
+
+    // La usa el GameManager cuando el jugador agarra o pierde el poder.
+    public void SetSpeedMultiplier(float multiplier) => speedMultiplier = multiplier;
 
     public void SetMovementEnabled(bool value)
     {
