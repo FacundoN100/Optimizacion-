@@ -7,6 +7,7 @@ using UnityEngine;
 [Serializable]
 public sealed class WaveSettings
 {
+    // Cuántos patrulleros tiene que haber en la calle A LA VEZ durante la oleada.
     [SerializeField, Min(1)] private int enemyCount = 2;
     [SerializeField, Min(1f)] private float duration = 20f;
 

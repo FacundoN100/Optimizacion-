@@ -7,25 +7,31 @@ public class CombatSystem : IDisposable
     [SerializeField] private PlayerHealth playerHealth;
     [SerializeField] private EnemySystem enemies;
     [SerializeField] private WaveSystem waves = new WaveSystem();
+    [SerializeField] private PowerUpSystem powerUps = new PowerUpSystem();
+    [SerializeField] private ExplosionEffects explosions = new ExplosionEffects();
 
-    private Action onPlayerDied;
-    private Action onWavesCompleted;
+    private IPointsCounter pointsCounter;
+    private ICombatEvents events;
     private bool stopped;
 
     public bool IsConfigured => playerHealth != null && playerHealth.IsConfigured
                                 && enemies != null && enemies.IsConfigured
                                 && waves != null && waves.IsConfigured;
 
-    public void Initialize(Rigidbody playerBody, Action playerDied, Action<float> waveStarted, Action wavesCompleted)
+    public void Initialize(Rigidbody playerBody, Camera camera, IPointsCounter points, ICombatEvents listener)
     {
-        onPlayerDied = playerDied;
-        onWavesCompleted = wavesCompleted;
+        pointsCounter = points;
+        events = listener;
         stopped = true;
         playerHealth.Initialize(OnPlayerDied);
+        powerUps.Initialize(playerBody.transform, OnPlayerSpeedChanged);
+        explosions.Initialize();
         // El pool se arma del tamaño de la oleada más grande.
-        enemies.Initialize(playerBody, playerHealth, waves.MaxEnemies);
+        // La cámara la usa el EnemySystem para que los patrulleros aparezcan fuera de pantalla.
+        // powerUps entra como IPlayerPower: los patrulleros solo preguntan si el poder está activo.
+        enemies.Initialize(playerBody, camera, playerHealth, powerUps, waves.MaxEnemies);
         // Las oleadas piden patrulleros a través de la interfaz IEnemySpawner.
-        waves.Initialize(enemies, waveStarted, OnWavesCompleted);
+        waves.Initialize(enemies, OnWaveStarted, OnWavesCompleted);
     }
 
     public void BeginRace()
@@ -39,18 +45,43 @@ public class CombatSystem : IDisposable
     {
         if (stopped) return;
         waves.Tick(deltaTime);
-        if (!stopped) enemies.TickPhysics(deltaTime);
+        if (stopped) return;
+        powerUps.Tick(deltaTime);
+        explosions.Tick(deltaTime);
+        enemies.TickPhysics(deltaTime);
     }
 
+    // El jugador chocó algo.
     public void HandlePlayerCollision(Collider other)
     {
-        if (!stopped) enemies.HandlePlayerCollision(other);
+        if (stopped) return;
+
+        // Con poder: el jugador es invulnerable y si chocó un patrullero, lo destruye.
+        if (powerUps.IsPowered)
+        {
+            if (enemies.TryKill(other, out Vector3 position))
+            {
+                explosions.Play(position);
+                pointsCounter?.IncreasePoints();
+            }
+            return;
+        }
+
+        // Sin poder: lo de siempre, el patrullero le hace daño.
+        enemies.HandlePlayerCollision(other);
+    }
+
+    // El jugador entró en un trigger (puede ser una pastilla de poder).
+    public void HandleTrigger(Collider other)
+    {
+        if (!stopped) powerUps.HandleTrigger(other);
     }
 
     public void Stop()
     {
         stopped = true;
         enemies.StopAll();
+        powerUps.Stop();
     }
 
     public void Dispose()
@@ -62,12 +93,21 @@ public class CombatSystem : IDisposable
     private void OnPlayerDied()
     {
         Stop();
-        onPlayerDied?.Invoke();
+        events?.OnPlayerDied();
+    }
+
+    // Cada oleada nueva renueva el cupo de pastillas y se le avisa al juego (para el reloj).
+    private void OnWaveStarted(float duration)
+    {
+        powerUps.StartWave();
+        events?.OnWaveStarted(duration);
     }
 
     private void OnWavesCompleted()
     {
         Stop();
-        onWavesCompleted?.Invoke();
+        events?.OnAllWavesCompleted();
     }
+
+    private void OnPlayerSpeedChanged(float multiplier) => events?.OnPlayerSpeedChanged(multiplier);
 }

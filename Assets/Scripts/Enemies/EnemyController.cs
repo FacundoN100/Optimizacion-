@@ -2,7 +2,7 @@ using UnityEngine;
 
 public class EnemyController
 {
-    public enum Mode { Patrol, Pursue, Attack, AfterAttack, Search, Stopped }
+    public enum Mode { Patrol, Pursue, Attack, AfterAttack, Search, Flee, Stopped }
 
     private const float RamSpeedMultiplier = 1.1f;
     private const float MaxAcceleration = 60f;
@@ -24,6 +24,7 @@ public class EnemyController
 
     private Mode mode;
     private int waypointIndex;
+    private int fleeIndex;
     private int patrolStep;
     private float decisionTimer;
     private float timeSinceLastAttack;
@@ -32,7 +33,7 @@ public class EnemyController
     public Collider Collider { get; }
 
     public EnemyController(GameObject instance, Rigidbody playerBody, Transform[] patrolPoints,
-        EnemySettings settings, DecisionNode tree, EnemyNavigation navigation = null)
+        EnemySettings settings, DecisionNode tree, IPlayerPower power, EnemyNavigation navigation = null)
     {
         transform = instance.transform;
         body = instance.GetComponent<Rigidbody>();
@@ -46,7 +47,10 @@ public class EnemyController
         if (ServiceLocator.TryGet<IGameAudio>(out var gameAudio))
             audio = gameAudio.CreateVehicleAudio(body, true, settings.Speed * RamSpeedMultiplier);
 
-        context = new EnemyContext { self = transform, player = playerBody.transform, los = settings.LineOfSight };
+        context = new EnemyContext
+        {
+            self = transform, player = playerBody.transform, los = settings.LineOfSight, power = power
+        };
 
         speed = settings.Speed;
         mode = Mode.Patrol;
@@ -69,16 +73,24 @@ public class EnemyController
         body.velocity = Vector3.zero;
         body.angularVelocity = Vector3.zero;
 
-        // Se borra todo lo que le quedó de la oleada anterior.
+        // Se borra todo lo que le quedó de la vez anterior.
         blockedTime = 0f;
-        context.searchTimeLeft = 0f;
         timeSinceLastAttack = settings.AttackCooldown;
         decisionTimer = settings.DecisionInterval + Random.Range(0f, settings.DecisionInterval);
         patrolStep = Random.value < 0.5f ? 1 : -1;
-        mode = Mode.Patrol;
         navigation?.Invalidate();
         ChooseNearestWaypoint();
+
+        // "Aviso por radio": en vez de salir a patrullar, sale hacia donde está el
+        // jugador ahora (modo Search). Si en el camino lo ve, el árbol de decisiones
+        // lo pasa a perseguir; si no, cuando se le acaba la memoria vuelve a patrullar.
+        lastSeenPosition = context.player.position;
+        context.searchTimeLeft = settings.LineOfSight.MemoryDuration;
+        mode = Mode.Search;
     }
+
+    // Dónde está el patrullero (lo usa el EnemySystem para saber si quedó muy lejos).
+    public Vector3 Position => transform.position;
 
     public void SetDeployed(bool deployed)
     {
@@ -99,6 +111,7 @@ public class EnemyController
             context.searchTimeLeft = settings.LineOfSight.MemoryDuration;
         }
         if (newMode == Mode.Patrol && mode != Mode.Patrol) ChooseNearestWaypoint();
+        if (newMode == Mode.Flee && mode != Mode.Flee) ChooseFleeWaypoint();
         mode = newMode;
     }
 
@@ -125,6 +138,7 @@ public class EnemyController
             tree.Evaluate(this, context);
             if (mode == Mode.Patrol && previousMode == Mode.Patrol && IsStuck()) ReversePatrol();
             if (mode == Mode.Search && previousMode == Mode.Search && IsStuck()) context.searchTimeLeft = 0f;
+            if (mode == Mode.Flee && previousMode == Mode.Flee && IsStuck()) NextFleeWaypoint();
             decisionTimer = settings.DecisionInterval;
         }
 
@@ -145,6 +159,9 @@ public class EnemyController
                 break;
             case Mode.Search:
                 Search(deltaTime);
+                break;
+            case Mode.Flee:
+                Flee(deltaTime);
                 break;
             default:
                 Move(Vector3.zero, 0f, deltaTime);
@@ -199,6 +216,54 @@ public class EnemyController
         }
 
         NavigateTo(lastSeenPosition, speed, deltaTime);
+    }
+
+    // Escapar (modo poder del jugador): en vez de ir en línea recta para el lado
+    // contrario (y chocarse una pared), va por las calles hacia un punto de patrulla
+    // que esté lejos del jugador, usando el NavMesh igual que en los otros modos.
+    private void Flee(float deltaTime)
+    {
+        Vector3 target = patrolPoints[fleeIndex].position;
+        Vector3 toTarget = target - transform.position;
+        toTarget.y = 0f;
+        float reachDistance = settings.WaypointReachDistance;
+        if (toTarget.sqrMagnitude <= reachDistance * reachDistance)
+        {
+            // Llegó: elige otro punto para seguir escapando.
+            ChooseFleeWaypoint();
+            navigation?.Invalidate();
+            target = patrolPoints[fleeIndex].position;
+        }
+
+        NavigateTo(target, speed, deltaTime);
+    }
+
+    // Elige el punto de patrulla al que el patrullero llega ANTES que el jugador:
+    // el que tiene la mayor diferencia entre "qué tan lejos está del jugador" y
+    // "qué tan lejos está del patrullero". Así no escapa pasando al lado del jugador.
+    private void ChooseFleeWaypoint()
+    {
+        Vector3 self = transform.position;
+        Vector3 player = context.player.position;
+        float bestScore = float.MinValue;
+        for (int i = 0; i < patrolPoints.Length; i++)
+        {
+            Vector3 point = patrolPoints[i].position;
+            float score = Vector3.Distance(point, player) - Vector3.Distance(point, self);
+            if (score > bestScore)
+            {
+                bestScore = score;
+                fleeIndex = i;
+            }
+        }
+    }
+
+    // Si se trabó contra algo mientras escapaba, prueba con el punto siguiente.
+    private void NextFleeWaypoint()
+    {
+        fleeIndex = (fleeIndex + 1) % patrolPoints.Length;
+        blockedTime = 0f;
+        navigation?.Invalidate();
     }
 
     private void NextWaypoint()
