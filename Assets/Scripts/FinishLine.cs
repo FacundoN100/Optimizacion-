@@ -11,7 +11,6 @@ public sealed class FinishLine : IPointsCounter
     [SerializeField] private TextMeshProUGUI scoreText;
     [SerializeField] private TextMeshProUGUI pointsText;
     [SerializeField] private TextMeshProUGUI finalPointsText;
-    [SerializeField] private Collider trigger;
 
     [SerializeField] private GameObject[] pointsArcs;
     [SerializeField] private int arcsToActivate;
@@ -20,8 +19,6 @@ public sealed class FinishLine : IPointsCounter
     private Dictionary<Collider, PointsArc> arcsByTrigger;
     private Action stopClock;
     private int points;
-
-    public Collider Trigger => trigger;
 
     public void Initialize(Action onFinished)
     {
@@ -48,10 +45,11 @@ public sealed class FinishLine : IPointsCounter
         }
     }
 
+    // Solo junta arcos de puntos. La meta ya no da la victoria:
+    // ahora se gana al completar todas las oleadas (WaveSystem).
     public void HandleTrigger(Collider other)
     {
         if (arcsByTrigger != null && arcsByTrigger.TryGetValue(other, out PointsArc arc)) arc.Collect();
-        else if (other == trigger) Complete(Time.timeSinceLevelLoad);
     }
 
     public void Complete(float timeSpent)

@@ -20,6 +20,7 @@ public class EnemyController
     private readonly VehicleAudio audio;
     private readonly EnemyNavigation navigation;
     private float blockedTime;
+    private float speed;
 
     private Mode mode;
     private int waypointIndex;
@@ -47,11 +48,36 @@ public class EnemyController
 
         context = new EnemyContext { self = transform, player = playerBody.transform, los = settings.LineOfSight };
 
+        speed = settings.Speed;
         mode = Mode.Patrol;
         patrolStep = Random.value < 0.5f ? 1 : -1;
         ChooseNearestWaypoint();
         timeSinceLastAttack = settings.AttackCooldown;
         decisionTimer = settings.DecisionInterval + Random.Range(0f, settings.DecisionInterval);
+    }
+
+    // Lo llama el pool cada vez que reutiliza este patrullero en una oleada.
+    // Como el objeto viene de una oleada anterior, hay que dejarlo "como nuevo".
+    public void Respawn(Vector3 position, Quaternion rotation, float speedMultiplier)
+    {
+        // Cada oleada puede tener patrulleros más rápidos.
+        speed = settings.Speed * speedMultiplier;
+
+        // Se ubica en el punto de aparición ANTES de activarse.
+        transform.SetPositionAndRotation(position, rotation);
+        SetDeployed(true);
+        body.velocity = Vector3.zero;
+        body.angularVelocity = Vector3.zero;
+
+        // Se borra todo lo que le quedó de la oleada anterior.
+        blockedTime = 0f;
+        context.searchTimeLeft = 0f;
+        timeSinceLastAttack = settings.AttackCooldown;
+        decisionTimer = settings.DecisionInterval + Random.Range(0f, settings.DecisionInterval);
+        patrolStep = Random.value < 0.5f ? 1 : -1;
+        mode = Mode.Patrol;
+        navigation?.Invalidate();
+        ChooseNearestWaypoint();
     }
 
     public void SetDeployed(bool deployed)
@@ -90,7 +116,7 @@ public class EnemyController
 
         Vector3 horizontalVelocity = body.velocity;
         horizontalVelocity.y = 0f;
-        float minSpeed = settings.Speed * PatrolSpeedMultiplier * StuckSpeedFactor;
+        float minSpeed = speed * PatrolSpeedMultiplier * StuckSpeedFactor;
         blockedTime = horizontalVelocity.sqrMagnitude < minSpeed * minSpeed ? blockedTime + deltaTime : 0f;
         decisionTimer -= deltaTime;
         if (decisionTimer <= 0f)
@@ -110,11 +136,11 @@ public class EnemyController
             case Mode.Pursue:
                 Vector3 pursueTarget = SteeringBehaviour.CalculateFuture(transform, context.player, playerBody,
                     settings.MaxPredictionTime, settings.SlowRadius);
-                NavigateTo(pursueTarget, settings.Speed, deltaTime);
+                NavigateTo(pursueTarget, speed, deltaTime);
                 lastSeenPosition = context.player.position;
                 break;
             case Mode.Attack:
-                NavigateTo(context.player.position, settings.Speed * RamSpeedMultiplier, deltaTime);
+                NavigateTo(context.player.position, speed * RamSpeedMultiplier, deltaTime);
                 lastSeenPosition = context.player.position;
                 break;
             case Mode.Search:
@@ -156,7 +182,7 @@ public class EnemyController
             target = patrolPoints[waypointIndex].position;
         }
 
-        NavigateTo(target, settings.Speed * PatrolSpeedMultiplier, deltaTime);
+        NavigateTo(target, speed * PatrolSpeedMultiplier, deltaTime);
     }
 
     private void Search(float deltaTime)
@@ -172,7 +198,7 @@ public class EnemyController
             return;
         }
 
-        NavigateTo(lastSeenPosition, settings.Speed, deltaTime);
+        NavigateTo(lastSeenPosition, speed, deltaTime);
     }
 
     private void NextWaypoint()

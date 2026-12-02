@@ -39,7 +39,7 @@ public class GameManager : MonoBehaviour, IGameplayControl
                 carAudio?.SetRunning(false);
             }
         }
-        if (clock != null && clock.IsConfigured) clock.Initialize(OnTimeExpired);
+        if (clock != null && clock.IsConfigured) clock.Initialize();
         if (menu != null && menu.IsConfigured) menu.Initialize(ServiceLocator.Get<IAudioSettings>(), Bootstrap.Instance.FrameRate);
         if (skinSelector != null && skinSelector.IsConfigured) skinSelector.Initialize();
         if (garage != null && garage.IsConfigured) garage.Initialize();
@@ -47,7 +47,7 @@ public class GameManager : MonoBehaviour, IGameplayControl
         finishLine?.Initialize(OnRaceFinished);
         ConfigureModels();
         if (combat != null && combat.IsConfigured && carController != null && carController.IsConfigured)
-            combat.Initialize(carController.Body, OnPlayerDied);
+            combat.Initialize(carController.Body, OnPlayerDied, OnWaveStarted, OnWavesCompleted);
         bool hasVehicle = carController != null && carController.IsConfigured;
         if (hasVehicle
             || (clock != null && clock.IsConfigured)
@@ -107,11 +107,11 @@ public class GameManager : MonoBehaviour, IGameplayControl
         combat?.HandlePlayerCollision(collision.collider);
     }
 
-    private void OnTimeExpired()
-    {
-        SetCarMovement(false);
-        combat?.Stop();
-    }
+    // Cada oleada nueva reinicia el reloj con su duración (el reloj solo muestra el tiempo).
+    private void OnWaveStarted(float duration) => clock?.StartCounting(duration);
+
+    // Completar todas las oleadas es la victoria: se muestra la pantalla de la FinishLine.
+    private void OnWavesCompleted() => finishLine?.Complete(Time.timeSinceLevelLoad);
 
     private void OnRaceFinished()
     {
@@ -149,7 +149,6 @@ public class GameManager : MonoBehaviour, IGameplayControl
 
     public void BeginRace()
     {
-        clock?.StartCounting();
         combat?.BeginRace();
         SetCarMovement(true);
     }

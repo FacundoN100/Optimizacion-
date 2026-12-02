@@ -2,56 +2,56 @@ using System;
 using UnityEngine;
 using UnityEngine.UI;
 
+// El reloj ya no decide la partida: solo muestra cuánto le queda a la oleada
+// actual (la imagen de tiempo). El fin de cada oleada lo decide el WaveSystem.
 [Serializable]
 public sealed class Clock
 {
-    [SerializeField] private float maxTime = 100f;
     [SerializeField] private Image timeFillImage;
-    [SerializeField] private Canvas deathImage;
     [SerializeField] private GameObject owner;
 
-    private Action onTimeExpired;
+    private float duration;
     private float currentTime;
-    private bool canStart;
-    private bool isDead;
+    private bool counting;
     private bool stopped;
 
     public bool IsConfigured => owner != null;
 
-    public void Initialize(Action timeExpired)
+    public void Initialize()
     {
-        onTimeExpired = timeExpired;
-        currentTime = maxTime;
-        canStart = false;
-        isDead = false;
+        duration = 0f;
+        currentTime = 0f;
+        counting = false;
         stopped = false;
         RefreshTime();
-        if (deathImage != null) deathImage.enabled = false;
     }
 
     public void Tick(float deltaTime)
     {
         if (stopped || owner == null || !owner.activeInHierarchy) return;
-        if (canStart && !isDead)
+        if (counting)
         {
-            currentTime = Mathf.Clamp(currentTime - deltaTime, 0f, maxTime);
+            currentTime = Mathf.Max(0f, currentTime - deltaTime);
             RefreshTime();
-            if (currentTime <= 0f)
-            {
-                isDead = true;
-                if (deathImage != null) deathImage.enabled = true;
-                onTimeExpired?.Invoke();
-            }
+            if (currentTime <= 0f) counting = false;
         }
     }
 
     private void RefreshTime()
     {
+        // Antes de la primera oleada (duration = 0) la imagen se muestra llena.
         if (timeFillImage != null)
-            timeFillImage.fillAmount = maxTime > 0f ? currentTime / maxTime : 0f;
+            timeFillImage.fillAmount = duration > 0f ? currentTime / duration : 1f;
     }
 
-    public void StartCounting() => canStart = true;
+    // Arranca la cuenta regresiva de la oleada que empieza (la llama el GameManager).
+    public void StartCounting(float seconds)
+    {
+        duration = seconds;
+        currentTime = seconds;
+        counting = true;
+        RefreshTime();
+    }
 
     public void Stop()
     {
