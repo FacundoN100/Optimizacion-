@@ -3,7 +3,7 @@ using UnityEngine;
 public class Bootstrap : MonoBehaviour
 {
     public static Bootstrap Instance { get; private set; }
-    public FrameRateCounter FrameRate { get; private set; }
+    private FrameRateCounter frameRate;
     private AudioManager gameAudio;
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
@@ -27,13 +27,15 @@ public class Bootstrap : MonoBehaviour
         ServiceLocator.Register<IAudioSettings>(gameAudio);
         ServiceLocator.Register<IGameAudio>(gameAudio);
         var overlay = Instantiate(Resources.Load<GameObject>("FrameRateOverlay"), transform);
-        FrameRate = new FrameRateCounter(overlay);
+        frameRate = new FrameRateCounter(overlay);
+        // Se registra como servicio: el menú lo pide al ServiceLocator, no a Bootstrap.Instance.
+        ServiceLocator.Register<IFrameRateDisplay>(frameRate);
 
         // Grupo Interface: siguen andando aunque el juego esté en pausa.
         // El audio corre cada frame (fundidos de música); el contador de FPS cada 0.5 s.
         CustomUpdateManager.RegisterUpdate(gameAudio, priority: 0,
             group: UpdateGroup.Interface, unscaledTime: true);
-        CustomUpdateManager.RegisterUpdate(FrameRate, priority: 10, interval: 0.5f,
+        CustomUpdateManager.RegisterUpdate(frameRate, priority: 10, interval: 0.5f,
             group: UpdateGroup.Interface, unscaledTime: true);
     }
 
@@ -46,7 +48,8 @@ public class Bootstrap : MonoBehaviour
     {
         if (Instance != this) return;
         CustomUpdateManager.Unregister(gameAudio);
-        CustomUpdateManager.Unregister(FrameRate);
+        CustomUpdateManager.Unregister(frameRate);
+        ServiceLocator.Unregister<IFrameRateDisplay>(frameRate);
         ServiceLocator.Unregister<IGameAudio>(gameAudio);
         ServiceLocator.Unregister<IAudioSettings>(gameAudio);
         gameAudio?.Dispose();

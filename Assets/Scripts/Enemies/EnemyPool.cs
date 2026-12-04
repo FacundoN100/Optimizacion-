@@ -32,7 +32,7 @@ public sealed class EnemyPool
         }
     }
 
-    public EnemyController Get(Vector3 position, Quaternion rotation, float speedMultiplier)
+    public EnemyController Get(Vector3 position, Quaternion rotation, float speedMultiplier, int health)
     {
         EnemyController enemy;
         if (available.Count > 0)
@@ -47,8 +47,8 @@ public sealed class EnemyPool
             enemy = createEnemy();
         }
 
-        // Lo ubica en el punto de aparición, le resetea el estado y lo activa.
-        enemy.Respawn(position, rotation, speedMultiplier);
+        // Lo ubica en el punto de aparición, le resetea el estado (vida incluida) y lo activa.
+        enemy.Respawn(position, rotation, speedMultiplier, health);
         return enemy;
     }
 

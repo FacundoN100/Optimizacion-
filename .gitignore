@@ -104,3 +104,6 @@ InitTestScene*.unity*
 
 # Auto-generated cache in Assets folder
 /[Aa]ssets/[Ss]ceneDependencyCache*
+
+# Restos de builds (información de depuración de Burst)
+*_BurstDebugInformation_DoNotShip/

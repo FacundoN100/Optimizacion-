@@ -12,13 +12,13 @@ using UnityEngine;
 [Serializable]
 public sealed class WaveSystem
 {
-    // Valores por defecto: 2, 4 y 6 patrulleros a la vez, cada oleada más larga y más rápida.
-    // (Los de la escena se cambian desde el Inspector.)
+    // Valores por defecto: 2, 4 y 6 patrulleros a la vez, cada oleada más larga y más
+    // rápida, y en la última aguantan 2 choques. (Los de la escena se cambian desde el Inspector.)
     [SerializeField] private WaveSettings[] waves =
     {
-        new WaveSettings(2, 20f, 0.8f),
-        new WaveSettings(4, 25f, 0.9f),
-        new WaveSettings(6, 30f, 1f)
+        new WaveSettings(2, 20f, 0.8f, 1),
+        new WaveSettings(4, 25f, 0.9f, 1),
+        new WaveSettings(6, 30f, 1f, 2)
     };
     [SerializeField, Min(0.1f)] private float spawnInterval = 1.5f;
     [SerializeField, Min(0f)] private float breakDuration = 3f;
@@ -88,7 +88,7 @@ public sealed class WaveSystem
         if (spawnTimer <= 0f)
         {
             spawnTimer = spawnInterval;
-            if (spawner.ActiveCount < wave.EnemyCount) spawner.Spawn(wave.SpeedMultiplier);
+            if (spawner.ActiveCount < wave.EnemyCount) spawner.Spawn(wave.SpeedMultiplier, wave.EnemyHealth);
         }
 
         // Detección del fin de la oleada: se terminó su tiempo.

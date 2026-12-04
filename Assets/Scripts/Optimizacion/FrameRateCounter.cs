@@ -1,7 +1,7 @@
 using TMPro;
 using UnityEngine;
 
-public sealed class FrameRateCounter : IUpdatable
+public sealed class FrameRateCounter : IUpdatable, IFrameRateDisplay
 {
     private const string Preference = "Display.ShowFrameRate";
     private readonly GameObject overlay;

@@ -42,6 +42,7 @@ public class EnemySystem : IEnemySpawner, IDisposable
     private DecisionNode tree;
     private NavMeshDataInstance navigationInstance;
     private float currentSpeedMultiplier = 1f;
+    private int currentHealth = 1;
     private float recycleTimer;
     private int createdCount;
     private int nextSpawn;
@@ -93,12 +94,14 @@ public class EnemySystem : IEnemySpawner, IDisposable
     }
 
     // Saca un patrullero del pool y lo pone en la calle.
-    public void Spawn(float speedMultiplier)
+    public void Spawn(float speedMultiplier, int health)
     {
         if (pool == null) return;
+        // Se guardan para los que se reciclen durante esta oleada.
         currentSpeedMultiplier = speedMultiplier;
+        currentHealth = health;
         ChooseSpawnPose(out Vector3 position, out Quaternion rotation);
-        activeEnemies.Add(pool.Get(position, rotation, speedMultiplier));
+        activeEnemies.Add(pool.Get(position, rotation, speedMultiplier, health));
     }
 
     // Devuelve al pool todos los patrulleros que están en la calle.
@@ -142,7 +145,7 @@ public class EnemySystem : IEnemySpawner, IDisposable
             // Solo se recicla si hay un buen lugar cerca del jugador; si no, se prueba en la próxima revisión.
             if (!TryFindSpawnNearPlayer(out Vector3 position, out Quaternion rotation)) continue;
             pool.Return(activeEnemies[i]);
-            activeEnemies[i] = pool.Get(position, rotation, currentSpeedMultiplier);
+            activeEnemies[i] = pool.Get(position, rotation, currentSpeedMultiplier, currentHealth);
         }
     }
 
@@ -271,16 +274,22 @@ public class EnemySystem : IEnemySpawner, IDisposable
             playerHealth.ReceiveDamage(settings.Damage);
     }
 
-    // Modo poder: si el jugador chocó un patrullero, el patrullero "muere":
-    // sale de la calle y vuelve al pool (no se destruye). Devuelve dónde estaba,
-    // para poner la explosión ahí.
-    public bool TryKill(Collider other, out Vector3 position)
+    // Modo poder: el jugador chocó un patrullero y le saca 1 de vida.
+    // Devuelve true si el golpe contó, y "position" dice dónde fue (para la explosión).
+    // "killed" es true si además se quedó sin vida: en ese caso sale de la calle y
+    // vuelve al pool (no se destruye).
+    public bool TryHit(Collider other, out Vector3 position, out bool killed)
     {
         position = default;
+        killed = false;
         if (enemiesByCollider == null || !enemiesByCollider.TryGetValue(other, out EnemyController enemy)) return false;
-        if (!activeEnemies.Remove(enemy)) return false;
+        if (!activeEnemies.Contains(enemy) || !enemy.TakeHit()) return false;
 
         position = enemy.Position;
+        if (!enemy.IsDead) return true;
+
+        killed = true;
+        activeEnemies.Remove(enemy);
         pool.Return(enemy);
         return true;
     }

@@ -17,10 +17,10 @@ public sealed class ScriptMenu
     [SerializeField] private SliderController volumeSlider;
     [SerializeField] private Toggle fpsToggle;
     [SerializeField] private TMP_Text fpsToggleLabel;
-    private FrameRateCounter frameRate;
+    private IFrameRateDisplay frameRate;
     public bool IsConfigured => MenuPanel != null;
 
-    public void Initialize(IAudioSettings audioSettings, FrameRateCounter frameRate)
+    public void Initialize(IAudioSettings audioSettings, IFrameRateDisplay frameRate)
     {
         this.frameRate = frameRate;
         if (volumeSlider != null && volumeSlider.IsConfigured) volumeSlider.Initialize(audioSettings);

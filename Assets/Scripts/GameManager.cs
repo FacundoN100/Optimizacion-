@@ -39,7 +39,9 @@ public class GameManager : MonoBehaviour, IGameplayControl, ICombatEvents
             }
         }
         if (clock != null && clock.IsConfigured) clock.Initialize();
-        if (menu != null && menu.IsConfigured) menu.Initialize(ServiceLocator.Get<IAudioSettings>(), Bootstrap.Instance.FrameRate);
+        // El contador de FPS se pide al ServiceLocator por su interfaz (no a Bootstrap.Instance).
+        if (menu != null && menu.IsConfigured)
+            menu.Initialize(ServiceLocator.Get<IAudioSettings>(), ServiceLocator.Get<IFrameRateDisplay>());
         if (skinSelector != null && skinSelector.IsConfigured) skinSelector.Initialize();
         if (garage != null && garage.IsConfigured) garage.Initialize();
         if (menuAtmosphere != null && menuAtmosphere.IsConfigured) menuAtmosphere.Initialize();

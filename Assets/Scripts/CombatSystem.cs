@@ -56,13 +56,14 @@ public class CombatSystem : IFixedUpdatable, IDisposable
     {
         if (stopped) return;
 
-        // Con poder: el jugador es invulnerable y si chocó un patrullero, lo destruye.
+        // Con poder: el jugador es invulnerable y cada choque le saca 1 de vida al patrullero.
+        // Cada golpe muestra una explosión; los puntos se suman solo cuando muere.
         if (powerUps.IsPowered)
         {
-            if (enemies.TryKill(other, out Vector3 position))
+            if (enemies.TryHit(other, out Vector3 position, out bool killed))
             {
                 explosions.Play(position);
-                pointsCounter?.IncreasePoints();
+                if (killed) pointsCounter?.IncreasePoints();
             }
             return;
         }

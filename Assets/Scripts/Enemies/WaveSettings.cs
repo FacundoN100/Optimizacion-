@@ -14,16 +14,23 @@ public sealed class WaveSettings
     // Multiplica la "Speed" de EnemySettings. 1 = la velocidad que está en el Inspector.
     [SerializeField, Min(0.1f)] private float speedMultiplier = 1f;
 
+    // Vida de cada patrullero de esta oleada: cuántos choques con poder aguanta.
+    // Subirla en las últimas oleadas es otra forma de aumentar la dificultad
+    // ("enemigos con más resistencia", punto 3 de la consigna).
+    [SerializeField, Min(1)] private int enemyHealth = 1;
+
     public WaveSettings() { }
 
-    public WaveSettings(int enemyCount, float duration, float speedMultiplier)
+    public WaveSettings(int enemyCount, float duration, float speedMultiplier, int enemyHealth)
     {
         this.enemyCount = enemyCount;
         this.duration = duration;
         this.speedMultiplier = speedMultiplier;
+        this.enemyHealth = enemyHealth;
     }
 
     public int EnemyCount => enemyCount;
     public float Duration => duration;
     public float SpeedMultiplier => speedMultiplier;
+    public int EnemyHealth => enemyHealth;
 }

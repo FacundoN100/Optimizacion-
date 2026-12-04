@@ -8,6 +8,9 @@ public class EnemyController
     private const float MaxAcceleration = 60f;
     private const float PatrolSpeedMultiplier = 0.5f;
     private const float StuckSpeedFactor = 0.2f;
+    // Después de recibir un golpe, medio segundo sin poder recibir otro: un mismo
+    // choque puede tocar varias veces y no tiene que contar como varios golpes.
+    private const float HitCooldown = 0.5f;
 
     private readonly Transform transform;
     private readonly Rigidbody body;
@@ -21,6 +24,9 @@ public class EnemyController
     private readonly EnemyNavigation navigation;
     private float blockedTime;
     private float speed;
+    // Vida del patrullero: cuántos choques con poder le quedan por aguantar.
+    private int health;
+    private float hitCooldownLeft;
 
     private Mode mode;
     private int waypointIndex;
@@ -53,6 +59,7 @@ public class EnemyController
         };
 
         speed = settings.Speed;
+        health = 1;
         mode = Mode.Patrol;
         patrolStep = Random.value < 0.5f ? 1 : -1;
         ChooseNearestWaypoint();
@@ -62,10 +69,12 @@ public class EnemyController
 
     // Lo llama el pool cada vez que reutiliza este patrullero en una oleada.
     // Como el objeto viene de una oleada anterior, hay que dejarlo "como nuevo".
-    public void Respawn(Vector3 position, Quaternion rotation, float speedMultiplier)
+    public void Respawn(Vector3 position, Quaternion rotation, float speedMultiplier, int startHealth)
     {
-        // Cada oleada puede tener patrulleros más rápidos.
+        // Cada oleada puede tener patrulleros más rápidos y con más vida.
         speed = settings.Speed * speedMultiplier;
+        health = Mathf.Max(1, startHealth);
+        hitCooldownLeft = 0f;
 
         // Se ubica en el punto de aparición ANTES de activarse.
         transform.SetPositionAndRotation(position, rotation);
@@ -91,6 +100,20 @@ public class EnemyController
 
     // Dónde está el patrullero (lo usa el EnemySystem para saber si quedó muy lejos).
     public Vector3 Position => transform.position;
+
+    // Condición de muerte: se quedó sin vida.
+    public bool IsDead => health <= 0;
+
+    // El jugador (con poder) lo chocó: pierde 1 de vida.
+    // Devuelve false si el golpe no cuenta porque todavía está en el HitCooldown
+    // del golpe anterior.
+    public bool TakeHit()
+    {
+        if (hitCooldownLeft > 0f || health <= 0) return false;
+        health--;
+        hitCooldownLeft = HitCooldown;
+        return true;
+    }
 
     public void SetDeployed(bool deployed)
     {
@@ -119,6 +142,7 @@ public class EnemyController
     {
         if (mode == Mode.Stopped) return;
         policeLights.Tick(deltaTime);
+        if (hitCooldownLeft > 0f) hitCooldownLeft -= deltaTime;
 
         if (timeSinceLastAttack < settings.AttackCooldown)
         {

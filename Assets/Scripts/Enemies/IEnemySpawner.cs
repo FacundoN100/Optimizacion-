@@ -5,6 +5,7 @@
 public interface IEnemySpawner
 {
     int ActiveCount { get; }
-    void Spawn(float speedMultiplier);
+    // speedMultiplier y health los define cada oleada (WaveSettings).
+    void Spawn(float speedMultiplier, int health);
     void DespawnAll();
 }
