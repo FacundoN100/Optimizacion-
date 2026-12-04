@@ -1,0 +1,14 @@
+Player active: 2023.2.20f1 | motorola motorola edge 70 | ARM64 FP ASIMD AES | Adreno (TM) 722 | Vulkan | True
+wave=4 mode=natural resolution=2712x1220 quality=Performant vSync=0 targetFPS=60
+counter valid cpu=True draws=True gc=True
+time=1.383 active=1
+time=2.889 active=2
+time=4.411 active=3
+time=5.930 active=4
+time=7.451 active=5
+time=8.969 active=6
+time=10.492 active=7
+time=12.011 active=8
+time=13.532 active=9
+time=15.054 active=10
+sample=228 enemiesEnd=10 waveEnd=4 gameEnabled=False displ_m=69.38

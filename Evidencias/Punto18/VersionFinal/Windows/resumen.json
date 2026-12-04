@@ -1,0 +1,47 @@
+{
+  "revision": "26345844ffdebb3bfb3b4c882d46870e2900ae41",
+  "unity": "2023.2.20f1",
+  "plataforma": "Windows Standalone x64 Development, Direct3D 11",
+  "modo": "Cuarta oleada seleccionada, diez patrulleros precargados. Ventana transparente sin foco, D3D11 bitblt. Composición de escritorio controlada. Sin medición de FPS presentados en un monitor.",
+  "resolucion": "1920x1080",
+  "calidad": "Performant",
+  "vSync": 0,
+  "fpsObjetivo": -1,
+  "cpu": "Intel Core Ultra 9 275HX",
+  "gpu": "NVIDIA GeForce RTX 5080 Laptop GPU",
+  "fotogramas": 1800,
+  "primerFrame": 60,
+  "ultimoFrame": 1859,
+  "tiempoSegundos": 2.249828199999999,
+  "desplazamientoAutoMetros": 75.79,
+  "intervalosMayores16_667ms": 1,
+  "intervalosMs": {
+    "min": 0.4996,
+    "mediana": 1.17775,
+    "p95": 2.2359,
+    "p99": 3.0146,
+    "max": 21.9514
+  },
+  "hiloPrincipalMs": {
+    "min": 0.5117,
+    "mediana": 1.2,
+    "p95": 2.0832,
+    "p99": 2.9906,
+    "max": 22.048
+  },
+  "gcAllocBytes": {
+    "min": 1402.0,
+    "mediana": 2512.0,
+    "p95": 3622.0,
+    "p99": 3622.0,
+    "max": 27014.0
+  },
+  "drawCalls": {
+    "min": 53.0,
+    "mediana": 56.0,
+    "p95": 86.0,
+    "p99": 87.0,
+    "max": 87.0
+  },
+  "avisos": "El Player registró siete advertencias de sincronización de la presentación D3D11 y una de escritura del caché del catálogo por permisos del entorno. El catálogo Windows y su bundle se incluyeron. Color rojo de la consola Development capturado en el HUD."
+}

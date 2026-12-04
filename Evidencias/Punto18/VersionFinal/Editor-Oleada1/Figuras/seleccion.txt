@@ -1,0 +1,5 @@
+frames_validos=300
+indice_tipico=181
+indice_pico=79
+primer_indice=0
+ultimo_indice=299

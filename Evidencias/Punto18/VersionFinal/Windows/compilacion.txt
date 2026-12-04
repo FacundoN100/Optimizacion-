@@ -1,0 +1,10 @@
+Unity 2023.2.20f1 | Standalone Windows x64 Development | revisión 26345844ffdebb3bfb3b4c882d46870e2900ae41
+Compilación exitosa el 4 de diciembre de 2026 a las 13:58 (Argentina). 0 errores y 17 advertencias según el BuildReport del Player.
+Los avisos de compilación corresponden a cuatro paquetes externos.
+- Light Expert (3)
+- PBS Materials Variety Pack (1)
+- SoftEffects (4)
+- Tomerinio (9)
+0 advertencias en scripts propios en el BuildReport.
+La compilación incluye el catálogo de Addressables de Windows y el bundle de materiales CarColors.
+El ensamblado gestionado del Player incluye los métodos RegisterUpdate, RegisterPhysics, RegisterRender, PauseGroup y Pause del CustomUpdateManager actualizado.

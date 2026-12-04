@@ -1,0 +1,1 @@
+2023.2.20f1 | Intel(R) Core(TM) Ultra 9 275HX | NVIDIA GeForce RTX 5080 Laptop GPU | 1920x1080 | frames 1451 | wave=4 | activos=10 | carga inmediata=True | version=2634584

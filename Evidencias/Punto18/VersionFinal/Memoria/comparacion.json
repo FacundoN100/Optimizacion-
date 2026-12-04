@@ -1,0 +1,29 @@
+{
+  "oleada-inicial": {
+    "count": 11291,
+    "bytes": 468155866,
+    "GameObject": 619,
+    "Texture2D": 885,
+    "Material": 147,
+    "Mesh": 57,
+    "ParticleSystem": 9
+  },
+  "oleada-posterior": {
+    "count": 11291,
+    "bytes": 468153982,
+    "GameObject": 619,
+    "Texture2D": 885,
+    "Material": 147,
+    "Mesh": 57,
+    "ParticleSystem": 9
+  },
+  "diferencia": {
+    "count": 0,
+    "bytes": -1884,
+    "GameObject": 0,
+    "Texture2D": 0,
+    "Material": 0,
+    "Mesh": 0,
+    "ParticleSystem": 0
+  }
+}

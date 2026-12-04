@@ -1,0 +1,5 @@
+Player active: 2023.2.20f1 | Intel(R) Core(TM) Ultra 9 275HX (32189 MB) | Intel(R) Core(TM) Ultra 9 275HX | NVIDIA GeForce RTX 5080 Laptop GPU | Direct3D11 | True
+wave=4 mode=preload resolution=1920x1080 quality=Performant vSync=0 targetFPS=-1
+counter valid cpu=True draws=True gc=True
+time=1.132 active=10
+sample=1800 enemiesEnd=10 waveEnd=4 gameEnabled=True displ_m=75.79

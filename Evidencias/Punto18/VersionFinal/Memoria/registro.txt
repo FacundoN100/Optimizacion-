@@ -1,0 +1,6 @@
+Unity 2023.2.20f1 | SampleScene | Editor | corrida de memoria separada de CPU y Rendering
+oleada-inicial oleada=1 activos=2 tiempoJuego=1.601 frame=699 gameplay=True
+oleada-inicial guardado=True
+oleada-posterior oleada=1 activos=2 tiempoJuego=8.602 frame=3789 gameplay=True
+oleada-posterior guardado=True
+Dos snapshots completos de la misma partida.

@@ -1,0 +1,43 @@
+{
+  "n": 1451,
+  "simulation_duration": 3.0008355,
+  "patrols": [
+    10
+  ],
+  "wall_ms": {
+    "min": 1.3806,
+    "median": 2.013,
+    "p95": 2.6559,
+    "max": 23.4366,
+    "zero": 0
+  },
+  "main_thread_ms": {
+    "min": 1.374,
+    "median": 2.0033,
+    "p95": 2.6416,
+    "max": 23.3318,
+    "zero": 0
+  },
+  "global_gc_bytes": {
+    "min": 9200.0,
+    "median": 9200.0,
+    "p95": 9200.0,
+    "max": 37252.0,
+    "zero": 0
+  },
+  "draws": {
+    "min": 0.0,
+    "median": 37.0,
+    "p95": 68.0,
+    "max": 136.0,
+    "zero": 73
+  },
+  "speed_m_s": {
+    "min": 0.0,
+    "median": 1.112,
+    "p95": 32.148,
+    "max": 39.669,
+    "zero": 107
+  },
+  "retained_range": "3350,3649"
+}

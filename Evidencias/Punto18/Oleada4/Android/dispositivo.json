@@ -1,0 +1,9 @@
+{
+  "product": "motorola edge 70",
+  "os": "17",
+  "sdk": "37",
+  "resolution": "Physical size: 1220x2712",
+  "battery": "AC powered: true\r\n  USB powered: false\r\n  level: 70\r\n  temperature: 330\r\n  Capacity level: -1",
+  "thermal": "Thermal Status: 0",
+  "screen": "120.0"
+}

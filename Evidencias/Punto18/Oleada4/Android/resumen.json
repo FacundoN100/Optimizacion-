@@ -1,0 +1,106 @@
+{
+  "mode": "natural",
+  "surface_periods_ns": [
+    11111111,
+    16666666,
+    33333332
+  ],
+  "folder": "Moto-natural-20261204-003144",
+  "surface": {
+    "frames": 210,
+    "mean_fps": 59.856,
+    "median_ms": 16.7068,
+    "p95_ms": 16.7069,
+    "worst_ms": 16.7073,
+    "above16_667": 210,
+    "above17_2": 0,
+    "above25": 0,
+    "above33_33": 0
+  },
+  "unity": {
+    "frames": 228,
+    "mean_fps": 59.877,
+    "median_ms": 16.6576,
+    "p95_ms": 19.2494,
+    "worst_ms": 22.7452,
+    "above16_667": 113,
+    "above17_2": 77,
+    "above25": 0,
+    "above33_33": 0
+  },
+  "main_ns": {
+    "median": 16708099.0,
+    "p95": 18144218,
+    "max": 24707709
+  },
+  "draw_calls": {
+    "median": 47.0,
+    "p95": 60,
+    "max": 63
+  },
+  "gc_bytes": {
+    "median": 0.0,
+    "p95": 0,
+    "max": 9471
+  },
+  "control_600_fotogramas": {
+    "mode": "natural",
+    "surface_periods_ns": [
+      11111111,
+      16666666,
+      33333332
+    ],
+    "folder": "Moto-natural-20261204-002859",
+    "surface": {
+      "frames": 585,
+      "mean_fps": 59.856,
+      "median_ms": 16.7068,
+      "p95_ms": 16.707,
+      "worst_ms": 16.7078,
+      "above16_667": 585,
+      "above17_2": 0,
+      "above25": 0,
+      "above33_33": 0
+    },
+    "unity": {
+      "frames": 600,
+      "mean_fps": 59.858,
+      "median_ms": 16.6937,
+      "p95_ms": 19.4045,
+      "worst_ms": 22.2406,
+      "above16_667": 305,
+      "above17_2": 208,
+      "above25": 0,
+      "above33_33": 0
+    },
+    "main_ns": {
+      "median": 16675651.5,
+      "p95": 17873646,
+      "max": 21489948
+    },
+    "draw_calls": {
+      "median": 26.0,
+      "p95": 56,
+      "max": 56
+    },
+    "gc_bytes": {
+      "median": 0.0,
+      "p95": 0,
+      "max": 9471
+    }
+  },
+  "notas": [
+    "Build Android Development, IL2CPP y Vulkan. Pantalla del juego de 2712 × 1220, perfil Performant y objetivo de 60 FPS.",
+    "Se avanzó por el tutorial y se activó la cuarta oleada. Los patrulleros aparecieron con la cadencia de la escena y se enviaron toques al volante por ADB. La ventana principal contiene 228 intervalos consecutivos con diez activos y un desplazamiento neto de 69,38 m. Termina cuando el jugador pierde.",
+    "Los intervalos de Unity provienen del reloj de tiempo real del game loop. SurfaceFlinger midió la cadencia física en la capa de Unity. De ésta se tomó sólo el tramo interior que coincidió con diez patrulleros, entre dos lecturas de estado, por eso hay menos intervalos.",
+    "En la primera pasada sin volante el auto quedó detenido contra una pared. El recuento independiente con diez activos dio 59,86 FPS en 600 intervalos de Unity.",
+    "La captura en circulación corresponde a una repetición separada, con diez patrulleros activos en la escena y 60 FPS / 60 Hz en el HUD. Tomar la captura en otra pasada evita agregar el costo de screencap a la muestra principal."
+  ],
+  "apk_sha256": "9de15d54d95cf5d61aea9e1f0a7dd93453f205004fea706b74881c95e80aa5b7",
+  "catalogos_incluidos": [
+    "assets/aa/Android/carcolors_assets_all_a0e4f17a013a21d59df99909645159ed.bundle",
+    "assets/aa/settings.json",
+    "assets/aa/Android/catalog_0.1.0.json",
+    "assets/aa/catalog.json"
+  ]
+}

@@ -1,0 +1,62 @@
+using System;
+using System.IO;
+using System.Linq;
+using UnityEditor;
+using UnityEditor.Build.Reporting;
+using UnityEngine;
+[InitializeOnLoad]
+internal static class AsfaltoWindowsBuild
+{
+    const string Dir="Library/MedicionesFinal/Windows";
+    const string Key="Asfalto.Final.Standalone.";
+    static bool busy;
+    static double next;
+    static AsfaltoWindowsBuild() { EditorApplication.update+=Update; }
+    static void Log(string line) => File.AppendAllText(Path.Combine(Dir,"build.txt"),DateTime.Now.ToString("O")+" "+line+"\n");
+    static void Update()
+    {
+        if(busy || EditorApplication.isUpdating || EditorApplication.isCompiling || EditorApplication.isPlayingOrWillChangePlaymode || BuildPipeline.isBuildingPlayer || EditorApplication.timeSinceStartup<next)return;
+        next=EditorApplication.timeSinceStartup+.4;
+        if(!File.Exists(Path.Combine(Dir,"iniciar-con-catalogo")))return;
+        busy=true;
+        try
+        {
+            var target=EditorUserBuildSettings.activeBuildTarget;
+            if(!SessionState.GetBool(Key+"run",false))
+            {
+                SessionState.SetBool(Key+"run",true);SessionState.SetInt(Key+"original",(int)target);
+                Log("Plataforma de origen "+target);
+            }
+            if(SessionState.GetBool(Key+"restore",false))
+            {
+                var original=(BuildTarget)SessionState.GetInt(Key+"original",(int)target);
+                if(original!=target){Log("Restaurando "+original); if(!EditorUserBuildSettings.SwitchActiveBuildTargetAsync(BuildPipeline.GetBuildTargetGroup(original),original))End("No se pudo restaurar plataforma "+original);next=EditorApplication.timeSinceStartup+8;return;}
+                End("Fin. Plataforma restaurada "+original);return;
+            }
+            if(target!=BuildTarget.StandaloneWindows64)
+            {
+                Log("Cambio a StandaloneWindows64");if(!EditorUserBuildSettings.SwitchActiveBuildTargetAsync(BuildTargetGroup.Standalone,BuildTarget.StandaloneWindows64)){End("No se pudo cambiar plataforma");}next=EditorApplication.timeSinceStartup+8;return;
+            }
+            var scenes=EditorBuildSettings.scenes.Where(s=>s.enabled).Select(s=>s.path).ToArray();
+            string dest=Path.GetFullPath(Path.Combine("Builds","MedicionesFinal","Windows","AsfaltoRebelde.exe"));
+            Directory.CreateDirectory(Path.GetDirectoryName(dest));
+            Log("Compilando Windows Development x64 en "+dest);
+            Log("Compilando datos de Addressables para "+target);
+            UnityEditor.AddressableAssets.Settings.AddressableAssetSettings.BuildPlayerContent(out var addressables);
+            if(addressables==null || !string.IsNullOrEmpty(addressables.Error)) throw new InvalidOperationException("No se pudo crear Addressables: "+addressables?.Error);
+            var result=BuildPipeline.BuildPlayer(new BuildPlayerOptions{scenes=scenes,target=BuildTarget.StandaloneWindows64,locationPathName=dest,options=BuildOptions.Development});
+            if(result==null)throw new InvalidOperationException("Unity no produjo un BuildReport. Revisar Editor.log.");
+            foreach(var step in result.steps) foreach(var msg in step.messages) if(msg.type==LogType.Error || msg.type==LogType.Exception)Log(msg.content);
+            Log("Build result="+result.summary.result+" errors="+result.summary.totalErrors+" warnings="+result.summary.totalWarnings+" bytes="+result.summary.totalSize+" duration="+result.summary.totalTime);
+            File.WriteAllText(Path.Combine(Dir,"resultado.txt"),result.summary.result.ToString());
+            SessionState.SetBool(Key+"restore",true);
+        }
+        catch(Exception e){Log(e.ToString());File.WriteAllText(Path.Combine(Dir,"resultado.txt"),"Error");SessionState.SetBool(Key+"restore",true);}
+        finally{busy=false;}
+    }
+    static void End(string status)
+    {
+        Log(status);
+        File.Delete(Path.Combine(Dir,"iniciar-con-catalogo"));SessionState.SetBool(Key+"run",false);SessionState.SetBool(Key+"restore",false);
+    }
+}
