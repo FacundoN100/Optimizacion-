@@ -278,12 +278,12 @@ namespace Mkey
 
         public void SetShadowMaterialPoperty()
         {
-            return; // 10.06.2026
             if (SoftMaterial)
             {
                 shadowOptions.SetMaterialPoperty(SoftMaterial);
                 EditorUtility.SetDirty(SoftMaterial);
             }
+            return; // 10.06.2026
         }
 
         public virtual void ApplySoftEffect(bool createNewFolder)
