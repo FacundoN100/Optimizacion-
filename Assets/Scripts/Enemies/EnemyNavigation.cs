@@ -29,6 +29,7 @@ public sealed class EnemyNavigation
 
     public Vector3 Direction(Vector3 position, Vector3 target, float speed, float deltaTime)
     {
+        // Entre consultas al NavMesh, el patrullero sigue los puntos de la última ruta.
         repathTimer -= deltaTime;
         if (repathTimer <= 0f)
             Repath(position, target);

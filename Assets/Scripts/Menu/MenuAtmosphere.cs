@@ -1,7 +1,6 @@
 using System;
 using UnityEngine;
 
-/// <summary>Presentacion del menu: reutiliza las balizas del gameplay sin otro MonoBehaviour.</summary>
 [Serializable]
 public sealed class MenuAtmosphere : IUpdatable, IDisposable
 {
@@ -16,6 +15,7 @@ public sealed class MenuAtmosphere : IUpdatable, IDisposable
         lights = new PoliceLights[policeCars.Length];
         for (int i = 0; i < policeCars.Length; i++)
         {
+            // El menú reutiliza las balizas de los patrulleros de la partida.
             lights[i] = new PoliceLights(policeCars[i], null);
             lights[i].Tick(i * 0.17f);
         }

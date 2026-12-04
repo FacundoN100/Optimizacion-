@@ -1,5 +1,4 @@
-// Puerto (interfaz): lo único que los patrulleros necesitan saber del poder del
-// jugador es si está activo o no. No conocen al PowerUpSystem ni a las pastillas.
+// El árbol de los patrulleros consulta este estado para decidir si huir.
 public interface IPlayerPower
 {
     bool IsPowered { get; }

@@ -2,15 +2,12 @@ using UnityEngine;
 using UnityEngine.Events;
 namespace LightMaster {
     public enum LightControllTypes {
-        /// <summary> Default, non timed Light </summary>
         Default,
-        /// <summary> Timed Light, with different Variables </summary>
         Timer
     }
 
 
     #region Timer
-    /// <summary> Variables of the Light Built in Timer </summary>
     [System.Serializable]
     public class TimerLightVariables {
         [Tooltip("Time the Light is enabled (in secs.)")]
@@ -32,7 +29,6 @@ namespace LightMaster {
     
 
     #region Color Gradient
-    /// <summary> Variables of the Color Gradient Option </summary>
     [System.Serializable]
     public class ColorGradientVariables {
         [Tooltip("Color Gradient that should be used")]
@@ -60,7 +56,6 @@ namespace LightMaster {
 
 
     #region Intensity
-    /// <summary> Variables of the Light Intensity Change </summary>
     [System.Serializable]
     public class LightIntensity {
         [Tooltip("Intensity")] [Min(0)]
@@ -79,7 +74,6 @@ namespace LightMaster {
 
 
     #region Smooth Turn On/Off
-    /// <summary> Variables of the Light smoothly turning On/Off </summary>
     [System.Serializable]
     public class SmoothTurnOnOff {
         [Tooltip("On Timer")] [Min(0)]

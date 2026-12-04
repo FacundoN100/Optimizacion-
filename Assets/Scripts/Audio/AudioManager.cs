@@ -22,7 +22,6 @@ public sealed class AudioManager : IGameAudio, IUpdatable, IDisposable
     private readonly AudioSource buttons;
     private readonly AudioMixerGroup output;
     private readonly List<Button> boundButtons = new List<Button>(24);
-    // Listas de trabajo que se reutilizan en cada carga de escena (no se crean nuevas).
     private readonly List<GameObject> sceneRoots = new List<GameObject>(64);
     private readonly List<AudioSource> sceneSources = new List<AudioSource>(16);
     private readonly List<Button> sceneButtons = new List<Button>(32);
@@ -70,17 +69,13 @@ public sealed class AudioManager : IGameAudio, IUpdatable, IDisposable
     private void OnSceneLoaded(Scene scene, LoadSceneMode mode)
     {
         if (mode == LoadSceneMode.Additive) return;
-        // En vez de buscar en todo el juego con FindObjectsByType, se recorren solo los
-        // objetos de la escena que se acaba de cargar: Unity la pasa en este mismo evento.
         sceneRoots.Clear();
+        // Al cargar la escena se reutilizan las listas para buscar sus fuentes y botones.
         scene.GetRootGameObjects(sceneRoots);
         if (config != null) StopSceneMusic();
         BindButtons();
-        // No se guardan referencias a la escena más allá de esta carga.
         sceneRoots.Clear();
         SetPaused(false);
-        // Menu y garaje comparten la pista y la misma fuente persistente.
-        // SetGameplayMusic conserva la posicion cuando el clip no cambia.
         SetGameplayMusic(scene.name != "MainMenu" && scene.name != "Garage");
     }
 
@@ -113,8 +108,6 @@ public sealed class AudioManager : IGameAudio, IUpdatable, IDisposable
             buttons.PlayOneShot(config.buttonClick, 0.7f);
     }
 
-    // Si la escena trae su propia fuente con la música del menú o del juego, se frena:
-    // la música la pasan las fuentes del Bootstrap (musicA y musicB), que no están en la escena.
     private void StopSceneMusic()
     {
         foreach (GameObject root in sceneRoots)
@@ -127,8 +120,6 @@ public sealed class AudioManager : IGameAudio, IUpdatable, IDisposable
         sceneSources.Clear();
     }
 
-    // Le agrega el sonido de clic a todos los botones de la escena (también a los
-    // que están apagados, como los de los menús que se abren después).
     private void BindButtons()
     {
         UnbindButtons();
@@ -184,6 +175,7 @@ public sealed class AudioManager : IGameAudio, IUpdatable, IDisposable
             vehicles.RemoveAt(i);
         }
         budgetTimer -= unscaledDeltaTime;
+        // Cada cuarto de segundo se eligen hasta tres patrulleros cercanos para reproducir su audio.
         if (budgetTimer <= 0f)
         {
             UpdatePoliceBudget();

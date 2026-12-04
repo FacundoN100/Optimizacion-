@@ -26,11 +26,8 @@ public class CombatSystem : IFixedUpdatable, IDisposable
         playerHealth.Initialize(OnPlayerDied);
         powerUps.Initialize(playerBody.transform, OnPlayerSpeedChanged);
         explosions.Initialize();
-        // El pool se arma del tamaño de la oleada más grande.
-        // La cámara la usa el EnemySystem para que los patrulleros aparezcan fuera de pantalla.
-        // powerUps entra como IPlayerPower: los patrulleros solo preguntan si el poder está activo.
+        // La oleada más grande define cuántos patrulleros se preparan en el pool.
         enemies.Initialize(playerBody, camera, playerHealth, powerUps, waves.MaxEnemies);
-        // Las oleadas piden patrulleros a través de la interfaz IEnemySpawner.
         waves.Initialize(enemies, OnWaveStarted, OnWavesCompleted);
     }
 
@@ -45,19 +42,17 @@ public class CombatSystem : IFixedUpdatable, IDisposable
     {
         if (stopped) return;
         waves.Tick(deltaTime);
+        // La última oleada puede detener el combate durante este mismo paso de física.
         if (stopped) return;
         powerUps.Tick(deltaTime);
         explosions.Tick(deltaTime);
         enemies.TickPhysics(deltaTime);
     }
 
-    // El jugador chocó algo.
     public void HandlePlayerCollision(Collider other)
     {
         if (stopped) return;
 
-        // Con poder: el jugador es invulnerable y cada choque le saca 1 de vida al patrullero.
-        // Cada golpe muestra una explosión; los puntos se suman solo cuando muere.
         if (powerUps.IsPowered)
         {
             if (enemies.TryHit(other, out Vector3 position, out bool killed))
@@ -68,11 +63,9 @@ public class CombatSystem : IFixedUpdatable, IDisposable
             return;
         }
 
-        // Sin poder: lo de siempre, el patrullero le hace daño.
         enemies.HandlePlayerCollision(other);
     }
 
-    // El jugador entró en un trigger (puede ser una pastilla de poder).
     public void HandleTrigger(Collider other)
     {
         if (!stopped) powerUps.HandleTrigger(other);
@@ -97,7 +90,6 @@ public class CombatSystem : IFixedUpdatable, IDisposable
         events?.OnPlayerDied();
     }
 
-    // Cada oleada nueva renueva el cupo de pastillas y se le avisa al juego (para el reloj).
     private void OnWaveStarted(float duration)
     {
         powerUps.StartWave();

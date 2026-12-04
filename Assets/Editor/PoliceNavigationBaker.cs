@@ -70,6 +70,7 @@ public static class PoliceNavigationBaker
             data = existing;
             EditorUtility.SetDirty(data);
         }
+        // Los patrulleros usan en partida el NavMesh calculado acá a partir de los colliders.
         serialized.FindProperty("combat.enemies.navigationData").objectReferenceValue = data;
         serialized.ApplyModifiedProperties();
         AssetDatabase.SaveAssets();

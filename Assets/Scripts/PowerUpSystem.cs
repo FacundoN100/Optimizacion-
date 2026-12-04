@@ -2,14 +2,6 @@ using System;
 using TMPro;
 using UnityEngine;
 
-// Pastillas de poder (tipo Pac-Man). Cuando el jugador agarra una:
-// - durante powerDuration segundos no recibe daño y va más rápido;
-// - el auto cambia de material (y titila cuando el poder se está por terminar);
-// - los patrulleros pasan a escapar (lo leen a través de IPlayerPower);
-// - si choca un patrullero, lo destruye (eso lo resuelve CombatSystem).
-// Para que no haya pastillas de más: hay UNA sola a la vez, como máximo
-// pickupsPerWave por oleada, y la siguiente no empieza a contar mientras dura el poder.
-// Es una clase pura: la actualiza CombatSystem desde el Custom Update Manager.
 [Serializable]
 public sealed class PowerUpSystem : IPlayerPower
 {
@@ -23,17 +15,13 @@ public sealed class PowerUpSystem : IPlayerPower
     [SerializeField] private Material powerMaterial;
     [SerializeField] private TextMeshProUGUI powerText;
 
-    // Una pastilla no aparece a menos de esta distancia del jugador.
     private const float MinPickupDistance = 40f;
-    // Si el jugador deja la pastilla muy atrás, se mueve a un punto más cercano.
     private const float RecycleDistance = 160f;
     private const float RecycleInterval = 1f;
-    // Los últimos segundos del poder el auto titila, como los fantasmas de Pac-Man.
     private const float BlinkTime = 2f;
     private const float BlinkSpeed = 5f;
 
     private GameObjectPool pool;
-    // El material que tenía cada renderer del auto antes del poder (para devolvérselo).
     private Material[] originalMaterials;
     private Action<float> onSpeedChanged;
     private Transform player;
@@ -49,8 +37,6 @@ public sealed class PowerUpSystem : IPlayerPower
     public bool IsConfigured => pickupPrefab != null && pickupPoints != null && pickupPoints.Length > 0;
     public bool IsPowered => powerTimeLeft > 0f;
 
-    // speedChanged: a quién avisarle el multiplicador de velocidad del jugador
-    // (1.4 cuando arranca el poder, 1 cuando termina).
     public void Initialize(Transform playerTransform, Action<float> speedChanged)
     {
         player = playerTransform;
@@ -61,12 +47,10 @@ public sealed class PowerUpSystem : IPlayerPower
         tinted = false;
         if (playerRenderers != null) originalMaterials = new Material[playerRenderers.Length];
         if (!IsConfigured) return;
-        // Pre-instanciado: una sola pastilla, que se reutiliza siempre.
+        // Una sola pastilla del pool alcanza para todas las oleadas.
         pool = new GameObjectPool(pickupPrefab, 1);
     }
 
-    // Lo llama CombatSystem cada vez que empieza una oleada: se renueva el cupo.
-    // La primera pastilla de la oleada aparece después de respawnDelay segundos.
     public void StartWave()
     {
         spawnedThisWave = 0;
@@ -85,8 +69,6 @@ public sealed class PowerUpSystem : IPlayerPower
         }
         if (pool == null) return;
 
-        // Sale una pastilla nueva solo si: no hay otra en la calle, el jugador no
-        // tiene poder ahora, y todavía no se usó el cupo de esta oleada.
         if (activePickup == null && !IsPowered && spawnedThisWave < pickupsPerWave)
         {
             respawnTimer -= deltaTime;
@@ -97,7 +79,6 @@ public sealed class PowerUpSystem : IPlayerPower
             }
         }
 
-        // Una vez por segundo (actualización no frecuente) se revisa si quedó muy lejos.
         recycleTimer -= deltaTime;
         if (recycleTimer <= 0f)
         {
@@ -106,11 +87,8 @@ public sealed class PowerUpSystem : IPlayerPower
         }
     }
 
-    // Lo llama CombatSystem cuando el jugador entra en un trigger.
-    // Devuelve true si era la pastilla.
     public bool HandleTrigger(Collider other)
     {
-        // root: por si el collider está en un hijo del prefab.
         if (activePickup == null || other.transform.root.gameObject != activePickup) return false;
 
         ReturnPickup();
@@ -119,12 +97,10 @@ public sealed class PowerUpSystem : IPlayerPower
         ShowPower(Mathf.CeilToInt(powerTimeLeft));
         SetTint(true);
         if (!wasPowered) onSpeedChanged?.Invoke(powerSpeedMultiplier);
-        // La próxima pastilla cuenta su espera desde que se termina el poder.
         respawnTimer = respawnDelay;
         return true;
     }
 
-    // Al terminar la partida se apaga el poder y se borra el cartel.
     public void Stop()
     {
         if (IsPowered)
@@ -141,16 +117,13 @@ public sealed class PowerUpSystem : IPlayerPower
         onSpeedChanged?.Invoke(1f);
     }
 
-    // Los últimos BlinkTime segundos alterna color normal / color de poder.
     private void UpdateBlink()
     {
         bool showColor = powerTimeLeft > BlinkTime || Mathf.FloorToInt(powerTimeLeft * BlinkSpeed) % 2 == 0;
         SetTint(showColor);
     }
 
-    // Cambia el material del auto por el de poder, y después le devuelve el suyo.
-    // Se usa sharedMaterial y no material: "material" crea una copia nueva del
-    // material cada vez, que ocupa memoria y rompe el batching (más draw calls).
+    // El efecto usa materiales compartidos para evitar copias por auto.
     private void SetTint(bool on)
     {
         if (on == tinted || playerRenderers == null || powerMaterial == null) return;
@@ -161,7 +134,6 @@ public sealed class PowerUpSystem : IPlayerPower
             if (target == null) continue;
             if (on)
             {
-                // Se guarda el material de la skin elegida antes de taparlo.
                 originalMaterials[i] = target.sharedMaterial;
                 target.sharedMaterial = powerMaterial;
             }
@@ -188,8 +160,6 @@ public sealed class PowerUpSystem : IPlayerPower
         activePoint = null;
     }
 
-    // Si el jugador dejó la pastilla muy atrás, se mueve al punto libre más cercano a él
-    // (no cuenta como una pastilla nueva).
     private void RecycleIfFar()
     {
         if (activePickup == null) return;
@@ -202,8 +172,6 @@ public sealed class PowerUpSystem : IPlayerPower
         activePoint = point;
     }
 
-    // Elige el punto más cercano al jugador (pero no encima de él), así la pastilla
-    // siempre queda a una distancia a la que se la puede ir a buscar.
     private Transform ChoosePoint(Transform exclude)
     {
         Vector3 playerPosition = player.position;
@@ -221,8 +189,7 @@ public sealed class PowerUpSystem : IPlayerPower
         return best;
     }
 
-    // El texto se escribe solo cuando cambia el número, no en cada tick,
-    // para no reconstruir el Canvas todo el tiempo (Unidad 08).
+    // El contador del HUD se actualiza cuando cambia el segundo visible.
     private void ShowPower(int seconds)
     {
         if (powerText == null || seconds == shownSeconds) return;

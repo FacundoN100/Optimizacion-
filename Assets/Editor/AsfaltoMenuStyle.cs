@@ -4,8 +4,6 @@ using UnityEditor;
 using UnityEngine;
 using UnityEngine.UI;
 
-// Applies the menu's visual layout in the editor. All button listeners stay on
-// the original objects and the resulting Canvas works without a runtime script.
 public static class AsfaltoMenuStyle
 {
     private static readonly Color32 Amber = new Color32(255, 188, 65, 255);
@@ -18,7 +16,7 @@ public static class AsfaltoMenuStyle
         var panel = GameObject.Find("Canvas/MainMenuPanel").GetComponent<RectTransform>();
         var scaler = panel.GetComponentInParent<CanvasScaler>();
         scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
-        // The project's other menu panels are authored at 1612 x 720.
+        // Los paneles comparten esta resolución de referencia para escalar juntos.
         scaler.referenceResolution = new Vector2(1612, 720);
         scaler.screenMatchMode = CanvasScaler.ScreenMatchMode.Expand;
         Stretch(panel);
@@ -150,7 +148,6 @@ public static class AsfaltoMenuStyle
         image.raycastTarget = false;
     }
 
-    // Nine-slicing keeps the diagonal corners the same size on every button.
     private static Sprite ButtonSprite()
     {
         var sprite = AssetDatabase.LoadAssetAtPath<Sprite>(ButtonSpritePath);

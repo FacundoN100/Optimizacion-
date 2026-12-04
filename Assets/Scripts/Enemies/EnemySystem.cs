@@ -12,17 +12,11 @@ public class EnemySystem : IEnemySpawner, IDisposable
     [SerializeField] private Transform[] patrolPoints;
     [SerializeField] private EnemySettings settings;
 
-    // Los patrulleros aparecen a una distancia del jugador entre estos dos valores.
     private const float MinSpawnDistance = 45f;
     private const float MaxSpawnDistance = 110f;
-    // Cada cuántas unidades se marca un "lugar de aparición" sobre la ruta de patrulla.
     private const float SpotSpacing = 10f;
-    // Si un patrullero queda más lejos que esto, se recicla y vuelve a salir cerca del jugador.
-    // (Tiene que ser mayor que MaxSpawnDistance, si no se reciclaría apenas aparece.)
     private const float RecycleDistance = 140f;
-    // El reciclado se revisa cada medio segundo, no en cada tick (actualización no frecuente).
     private const float RecycleInterval = 0.5f;
-    // Tamaño aproximado de un patrullero, para el test de cámara.
     private static readonly Vector3 SpawnCheckSize = new Vector3(6f, 4f, 6f);
 
     private EnemyPool pool;
@@ -33,9 +27,7 @@ public class EnemySystem : IEnemySpawner, IDisposable
     private Rigidbody playerBody;
     private Camera viewCamera;
     private readonly Plane[] frustumPlanes = new Plane[6];
-    // Lugares sobre las calles donde puede aparecer un patrullero (se arman una sola vez).
     private Vector3[] streetSpots;
-    // Lista de trabajo para elegir un lugar sin crear arrays nuevos en cada aparición.
     private int[] candidateSpots;
     private Transform[] route;
     private Transform[] spawns;
@@ -50,7 +42,6 @@ public class EnemySystem : IEnemySpawner, IDisposable
     public bool IsConfigured => enemyPrefab != null && spawnPoints != null && spawnPoints.Length > 0
                                 && patrolPoints != null && patrolPoints.Length > 0;
 
-    // Cuántos patrulleros hay en la calle ahora (lo consulta el WaveSystem).
     public int ActiveCount => activeEnemies != null ? activeEnemies.Count : 0;
 
     public void Initialize(Rigidbody player, Camera camera, IPlayerHealth health, IPlayerPower power, int poolSize)
@@ -62,6 +53,7 @@ public class EnemySystem : IEnemySpawner, IDisposable
         playerHealth = health;
         playerPower = power;
         settings.LineOfSight.Initialize();
+        // Los patrulleros comparten el árbol y cada uno conserva su propio contexto.
         tree = EnemyDecisionTree.Create();
         route = Clean(patrolPoints);
         spawns = Clean(spawnPoints);
@@ -72,12 +64,9 @@ public class EnemySystem : IEnemySpawner, IDisposable
         activeEnemies = new List<EnemyController>(poolSize);
         enemiesByCollider = new Dictionary<Collider, EnemyController>(poolSize);
 
-        // Acá se crean de una sola vez todos los patrulleros (pre-instanciado del pool).
         pool = new EnemyPool(CreateEnemy, poolSize);
     }
 
-    // Fabrica UN patrullero. Lo usa el pool: al principio para llenarse y,
-    // solo si se queda corto, como salvavidas.
     private EnemyController CreateEnemy()
     {
         Transform point = spawns[createdCount % spawns.Length];
@@ -93,18 +82,15 @@ public class EnemySystem : IEnemySpawner, IDisposable
         return enemy;
     }
 
-    // Saca un patrullero del pool y lo pone en la calle.
     public void Spawn(float speedMultiplier, int health)
     {
         if (pool == null) return;
-        // Se guardan para los que se reciclen durante esta oleada.
         currentSpeedMultiplier = speedMultiplier;
         currentHealth = health;
         ChooseSpawnPose(out Vector3 position, out Quaternion rotation);
         activeEnemies.Add(pool.Get(position, rotation, speedMultiplier, health));
     }
 
-    // Devuelve al pool todos los patrulleros que están en la calle.
     public void DespawnAll()
     {
         if (pool == null) return;
@@ -131,9 +117,6 @@ public class EnemySystem : IEnemySpawner, IDisposable
         }
     }
 
-    // Los patrulleros que quedaron muy lejos del jugador (por ejemplo, porque los dejó
-    // atrás) vuelven al pool y salen de nuevo cerca de él. Así siempre hay patrulleros
-    // cerca de la acción, sin tener que crear más.
     private void RecycleFarEnemies()
     {
         Vector3 playerPosition = playerBody.position;
@@ -142,7 +125,6 @@ public class EnemySystem : IEnemySpawner, IDisposable
         {
             if ((activeEnemies[i].Position - playerPosition).sqrMagnitude < recycleDistanceSqr) continue;
 
-            // Solo se recicla si hay un buen lugar cerca del jugador; si no, se prueba en la próxima revisión.
             if (!TryFindSpawnNearPlayer(out Vector3 position, out Quaternion rotation)) continue;
             pool.Return(activeEnemies[i]);
             activeEnemies[i] = pool.Get(position, rotation, currentSpeedMultiplier, currentHealth);
@@ -153,17 +135,11 @@ public class EnemySystem : IEnemySpawner, IDisposable
     {
         if (TryFindSpawnNearPlayer(out position, out rotation)) return;
 
-        // Plan B: un punto de la ruta de patrulla (siempre está en una calle de la ciudad).
         Transform point = NextRoutePoint();
         position = point.position;
         rotation = point.rotation;
     }
 
-    // Arma, una sola vez, la lista de lugares donde puede aparecer un patrullero:
-    // un punto cada SpotSpacing unidades sobre cada tramo de la ruta de patrulla.
-    // La ruta va siempre por calles (es por donde patrullan), así que todos estos
-    // lugares están en la calle. Antes se buscaba con el NavMesh, pero el NavMesh
-    // también cubre el interior de las manzanas y ahí los patrulleros quedaban encerrados.
     private void BuildStreetSpots()
     {
         List<Vector3> spots = new List<Vector3>();
@@ -182,8 +158,6 @@ public class EnemySystem : IEnemySpawner, IDisposable
         candidateSpots = new int[streetSpots.Length];
     }
 
-    // Busca un lugar de la calle cerca del jugador pero FUERA de cámara, para que
-    // el patrullero aparezca cerca de la acción sin "aparecer de la nada" en pantalla.
     private bool TryFindSpawnNearPlayer(out Vector3 position, out Quaternion rotation)
     {
         position = default;
@@ -198,19 +172,15 @@ public class EnemySystem : IEnemySpawner, IDisposable
             forward.y = 0f;
         }
 
-        // Test manual de Frustum Culling (Unidad 06): los 6 planos de la cámara se
-        // calculan una vez por búsqueda, en un array creado una sola vez (Non Alloc).
+        // Todos los puntos de aparición se prueban contra los mismos seis planos de la cámara.
         if (viewCamera != null) GeometryUtility.CalculateFrustumPlanes(viewCamera, frustumPlanes);
 
-        // Primero se prueba solo adelante y a los costados del jugador (si aparecen
-        // atrás, en la primera oleada no lo alcanzan). Si no hay ninguno, se acepta atrás.
         int count = CollectSpots(playerPosition, forward, false);
         if (count == 0) count = CollectSpots(playerPosition, forward, true);
         if (count == 0) return false;
 
         Vector3 point = streetSpots[candidateSpots[UnityEngine.Random.Range(0, count)]];
 
-        // Sale mirando hacia el jugador.
         Vector3 toPlayer = playerPosition - point;
         toPlayer.y = 0f;
         position = point;
@@ -218,8 +188,6 @@ public class EnemySystem : IEnemySpawner, IDisposable
         return true;
     }
 
-    // Anota en candidateSpots los lugares que sirven y devuelve cuántos son:
-    // a buena distancia del jugador y que la cámara no los vea.
     private int CollectSpots(Vector3 playerPosition, Vector3 forward, bool allowBehind)
     {
         float minDistanceSqr = MinSpawnDistance * MinSpawnDistance;
@@ -231,7 +199,6 @@ public class EnemySystem : IEnemySpawner, IDisposable
             toSpot.y = 0f;
             float distanceSqr = toSpot.sqrMagnitude;
             if (distanceSqr < minDistanceSqr || distanceSqr > maxDistanceSqr) continue;
-            // Dot < 0 = el lugar queda detrás del jugador.
             if (!allowBehind && Vector3.Dot(toSpot, forward) < 0f) continue;
             if (viewCamera != null && GeometryUtility.TestPlanesAABB(frustumPlanes, new Bounds(streetSpots[i], SpawnCheckSize))) continue;
             candidateSpots[count++] = i;
@@ -239,9 +206,6 @@ public class EnemySystem : IEnemySpawner, IDisposable
         return count;
     }
 
-    // Plan B: recorre los puntos de la ruta de patrulla en ronda y saltea los que
-    // están muy cerca del jugador, para que no le aparezca un patrullero encima.
-    // (Antes usaba los puntos de EnemySpawns, pero alguno está afuera de la ciudad.)
     private Transform NextRoutePoint()
     {
         Vector3 playerPosition = playerBody.position;
@@ -252,11 +216,9 @@ public class EnemySystem : IEnemySpawner, IDisposable
             nextSpawn = (nextSpawn + 1) % route.Length;
             if ((point.position - playerPosition).sqrMagnitude >= minDistanceSqr) return point;
         }
-        // Si todos estaban cerca, se usa el siguiente igual.
         return route[nextSpawn];
     }
 
-    // Saca los puntos vacíos (None) que hayan quedado en el Inspector.
     private static Transform[] Clean(Transform[] points)
     {
         List<Transform> clean = new List<Transform>(points.Length);
@@ -274,10 +236,6 @@ public class EnemySystem : IEnemySpawner, IDisposable
             playerHealth.ReceiveDamage(settings.Damage);
     }
 
-    // Modo poder: el jugador chocó un patrullero y le saca 1 de vida.
-    // Devuelve true si el golpe contó, y "position" dice dónde fue (para la explosión).
-    // "killed" es true si además se quedó sin vida: en ese caso sale de la calle y
-    // vuelve al pool (no se destruye).
     public bool TryHit(Collider other, out Vector3 position, out bool killed)
     {
         position = default;
@@ -290,6 +248,7 @@ public class EnemySystem : IEnemySpawner, IDisposable
 
         killed = true;
         activeEnemies.Remove(enemy);
+        // El patrullero destruido queda disponible para la próxima aparición.
         pool.Return(enemy);
         return true;
     }

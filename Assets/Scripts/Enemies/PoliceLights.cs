@@ -54,6 +54,7 @@ public sealed class PoliceLights
         if (state == currentState) return;
         currentState = state;
         if (properties == null) return;
+        // El cristal y el reflejo comparten el pulso sin crear una copia del material.
         properties.SetVector(Pulse, new Vector4(state == 1 ? 1f : 0f, state == 2 ? 1f : 0f, 0f, 0f));
         if (glass != null) glass.SetPropertyBlock(properties);
         if (spill != null) spill.SetPropertyBlock(properties);

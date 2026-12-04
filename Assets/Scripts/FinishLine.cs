@@ -27,6 +27,7 @@ public sealed class FinishLine : IPointsCounter
         if (pointsText != null) pointsText.SetText("Points: {0}", points);
         if (collectibleArcs != null && collectibleArcs.Length > 0)
         {
+            // El índice por collider permite encontrar el arco al cruzarlo sin recorrer la lista.
             arcsByTrigger = new Dictionary<Collider, PointsArc>(collectibleArcs.Length);
             foreach (PointsArc arc in collectibleArcs)
             {
@@ -36,7 +37,6 @@ public sealed class FinishLine : IPointsCounter
             }
         }
         if (pointsArcs == null) return;
-        // Cada arco puede salir una sola vez en el sorteo de la carrera.
         int count = Mathf.Min(arcsToActivate, pointsArcs.Length);
         for (int i = 0; i < count; i++)
         {
@@ -46,8 +46,6 @@ public sealed class FinishLine : IPointsCounter
         }
     }
 
-    // Solo junta arcos de puntos. La meta ya no da la victoria:
-    // ahora se gana al completar todas las oleadas (WaveSystem).
     public void HandleTrigger(Collider other)
     {
         if (arcsByTrigger != null && arcsByTrigger.TryGetValue(other, out PointsArc arc)) arc.Collect();

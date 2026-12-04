@@ -2,11 +2,6 @@ using System;
 using System.Collections.Generic;
 using UnityEngine;
 
-// Efecto visual cuando el jugador destruye un patrullero. Las explosiones salen
-// de un pool (la consigna pide pool también para efectos visuales frecuentes):
-// se prenden en el lugar del choque y, cuando pasa "lifetime", se apagan y vuelven al pool.
-// El prefab tiene que ser un Particle System con Play On Awake activado, así
-// arranca solo cada vez que se prende.
 [Serializable]
 public sealed class ExplosionEffects
 {
@@ -15,8 +10,7 @@ public sealed class ExplosionEffects
     [SerializeField, Min(0.1f)] private float lifetime = 2f;
 
     private GameObjectPool pool;
-    // Explosiones que se están viendo y cuándo termina cada una.
-    // Como todas duran lo mismo, la primera que salió es la primera que termina (cola).
+    // Como los efectos duran lo mismo, vuelven al pool en orden de aparición.
     private readonly Queue<GameObject> playing = new Queue<GameObject>();
     private readonly Queue<float> endTimes = new Queue<float>();
     private float elapsed;
@@ -36,7 +30,6 @@ public sealed class ExplosionEffects
 
     public void Tick(float deltaTime)
     {
-        // Se cuenta con el deltaTime del juego, así la pausa también frena las explosiones.
         elapsed += deltaTime;
         while (playing.Count > 0 && endTimes.Peek() <= elapsed)
         {

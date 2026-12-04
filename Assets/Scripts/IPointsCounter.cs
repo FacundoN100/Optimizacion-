@@ -1,5 +1,4 @@
-// Puerto (interfaz): lo único que un arco de puntos necesita saber
-// es que hay "algo" que suma puntos. No le importa que sea la FinishLine.
+// Los arcos y el combate suman puntos al mismo contador.
 public interface IPointsCounter
 {
     void IncreasePoints();

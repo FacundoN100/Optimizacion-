@@ -25,7 +25,7 @@ public sealed class CarCameraFollow : IFixedUpdatable, ILateUpdatable, IDisposab
         previousRotation = currentRotation = body.rotation;
     }
 
-    // Guarda la rotación del auto en cada paso de física para después suavizarla en TickRender.
+    // TickRender interpola entre las dos últimas rotaciones de física.
     public void TickPhysics(float deltaTime)
     {
         if (body == null || cameraTransform == null) return;

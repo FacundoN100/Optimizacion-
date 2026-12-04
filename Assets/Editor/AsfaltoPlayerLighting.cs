@@ -4,7 +4,6 @@ using Unity.Collections;
 using UnityEditor;
 using UnityEngine;
 
-// Bake steady running lights into the player previews and the drivable car.
 public static class AsfaltoPlayerLighting
 {
     private const string Folder = "Assets/Models/Materials/";
@@ -34,6 +33,7 @@ public static class AsfaltoPlayerLighting
             rig = new GameObject(RigName).transform;
             rig.SetParent(car, false);
         }
+        // Los faros y su reflejo en el piso usan el mismo material que los patrulleros.
         AsfaltoPoliceLighting.InstallMesh(rig, LensName, lenses, material, 0f);
         AsfaltoPoliceLighting.InstallMesh(rig, SpillName, spill, material, GroundOffset(car));
 
@@ -55,8 +55,6 @@ public static class AsfaltoPlayerLighting
 
     private static float GroundOffset(Transform car)
     {
-        // In the workshop the hood extends beyond the edge of the display turntable.
-        // Both beams therefore fall on the floor below it.
         const float clearance = .025f;
         if (car.TryGetComponent(out BoxCollider body))
             return body.center.y - body.size.y * .5f + clearance / car.lossyScale.y;
@@ -69,10 +67,9 @@ public static class AsfaltoPlayerLighting
         return car.InverseTransformPoint(point).y;
     }
 
-    // Limits of the two glass shells, measured in the local space of the imported FBX.
-    // The painted bumper and grille immediately surrounding them lie outside these bounds.
     private static bool IsHeadlampVertex(Vector3 point)
     {
+        // Estos límites aíslan los faros en las coordenadas locales del FBX.
         float x = Mathf.Abs(point.x);
         return x > .00575f && x < .00695f && point.y > .00438f && point.y < .00586f &&
                point.z > .02034f && point.z < .02181f;
@@ -85,8 +82,6 @@ public static class AsfaltoPlayerLighting
         var uv = new List<Vector2>(60);
         var indices = new List<int>(84);
 
-        // Copy the actual front, top and outside faces of the factory lamps. A shared
-        // outward offset per side keeps the shell joined, including at its upper edge.
         using (var data = MeshUtility.AcquireReadOnlyMeshData(body))
         using (var points = new NativeArray<Vector3>(body.vertexCount, Allocator.Temp))
         {
@@ -101,7 +96,6 @@ public static class AsfaltoPlayerLighting
                         Vector3 a = points[faces[i]], b = points[faces[i + 1]], c = points[faces[i + 2]];
                         if (!IsHeadlampVertex(a) || !IsHeadlampVertex(b) || !IsHeadlampVertex(c)) continue;
                         Vector3 normal = Vector3.Cross((b - a) * 1000f, (c - a) * 1000f).normalized;
-                        // The forward glass is brightest. Top and wraparound side keep the same hue.
                         float intensity = .68f + .32f * Mathf.Abs(normal.z);
                         Color32 color = new Color(0f, intensity, 0f);
                         Vector3 offset = new Vector3(Mathf.Sign(a.x), 1f, 1f) * .000006f;
@@ -124,7 +118,6 @@ public static class AsfaltoPlayerLighting
             const float bevel = .00018f, halfWidth = .00114f, halfHeight = .00124f;
             void Point(float dx, float dy)
             {
-                // Original rear sockets end at z=-.015950, below the trunk lid.
                 vertices.Add(new Vector3(x + dx, .00585f + dy, -.01596f));
                 channels.Add(Color.red);
                 uv.Add(new Vector2(0f, .63f));
@@ -143,7 +136,6 @@ public static class AsfaltoPlayerLighting
 
         for (int side = -1; side <= 1; side += 2)
             RearLens(-.000038f + side * .0067485f);
-        // Refill the original Unity mesh so both the live GPU buffer and scene references update.
         const string path = Folder + "PlayerCar_LampLenses.asset";
         var existing = AssetDatabase.LoadAssetAtPath<Mesh>(path);
         var mesh = existing ? existing : new Mesh { name = "PlayerCar_LampLenses" };

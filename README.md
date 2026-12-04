@@ -76,13 +76,9 @@ Todo se crea una sola vez al cargar la escena. Durante la partida los objetos so
   - Solo los 3 patrulleros más cercanos suenan.
   - Los botones se enganchan recorriendo las raíces de la escena cargada, con listas reutilizadas, sin `FindObjectsByType`.
 
-## Warnings de paquetes importados
+## Recursos importados en uso
 
-La consigna permite ignorar warnings de paquetes importados si están identificados y justificados.
-
-- **Light Expert** (`Assets/Light Expert`): usa `FindObjectOfType` / `FindObjectsOfType`, APIs que Unity 2023 marcó como obsoletas (CS0618). No es código del equipo y no afecta el juego: de ese paquete solo se usa la clase de datos `LightMaster.TimerLightVariables` para el parpadeo de las sirenas. `LightManager` y `LightAction` no están en ninguna escena.
-- **SoftEffects:** sus warnings se corrigieron.
-- **Escena de ejemplo de Tomerinio:** se eliminó porque el juego no la usa.
+Las balizas de los patrulleros usan `LightMaster.TimerLightVariables`. El escenario usa materiales de asfalto, ladrillo y hormigón de PBS y el farol de Sat Productions. Los arcos de puntos usan una textura de Tomerinio, y el derrape y las explosiones reutilizan recursos de msVFX.
 
 ## Evidencia de profiling
 

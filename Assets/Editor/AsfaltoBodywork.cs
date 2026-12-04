@@ -3,7 +3,6 @@ using System.Collections.Generic;
 using UnityEditor;
 using UnityEngine;
 
-// Editor-only repair for the openings in PlayerCar.fbx. All instances share one mesh and material.
 public static class AsfaltoBodywork
 {
     private const string Folder = "Assets/Models/Materials/";
@@ -21,10 +20,10 @@ public static class AsfaltoBodywork
             part = new GameObject(DetailName, typeof(MeshFilter), typeof(MeshRenderer)).transform;
             part.SetParent(player, false);
         }
+        // Todas las carrocerías usan la misma malla y el mismo atlas para el vidrio y la parrilla.
         part.GetComponent<MeshFilter>().sharedMesh = SharedMesh();
         part.GetComponent<MeshRenderer>().sharedMaterial = SharedMaterial();
 
-        // Older scenes have cuboid fillers hidden behind the fitted fascia.
         Transform oldFront = player.Find("Frente y faros");
         if (oldFront)
         {
@@ -45,8 +44,7 @@ public static class AsfaltoBodywork
         var vertices = new List<Vector3>(16);
         var uv = new List<Vector2>(16);
         var triangles = new List<int>(24);
-        // Coordinates measured at roof, A-pillars, hood and headlamp seams in the source FBX.
-        // The original importer converts centimetres into Unity units.
+        // Las medidas del FBX están en centímetros.
         void Segment(float leftBottom, float rightBottom, float bottomY, float bottomZ,
                      float leftTop, float rightTop, float topY, float topZ, float uvBottom, float uvTop)
         {
@@ -63,7 +61,6 @@ public static class AsfaltoBodywork
         }
 
         Segment(-.721f, .714f, .747f, 1.106f, -.638f, .631f, 1.104f, .769f, .508f, .992f);
-        // A narrow sill joins the broad lower bumper to the grille between the factory headlights.
         Segment(-.725f, .718f, .237f, 2.195f, -.718f, .711f, .360f, 2.211f, .008f, .114f);
         Segment(-.718f, .711f, .360f, 2.211f, -.710f, .704f, .440f, 2.200f, .114f, .190f);
         Segment(-.591f, .584f, .437f, 2.197f, -.589f, .582f, .587f, 2.197f, .200f, .484f);

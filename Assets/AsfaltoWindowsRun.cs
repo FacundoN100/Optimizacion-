@@ -98,6 +98,7 @@ internal static class AsfaltoWindowsRun
             }
             width=Screen.width;height=Screen.height;
             Log("wave="+((int)Get(waves,"currentWave")+1)+" mode="+(rapid?"preload":"natural")+" resolution="+width+"x"+height+" quality="+QualitySettings.names[QualitySettings.GetQualityLevel()]+" vSync="+QualitySettings.vSyncCount+" targetFPS="+Application.targetFrameRate);
+            // El benchmark mide CPU, draw calls y memoria asignada en la misma oleada.
             mainThread=ProfilerRecorder.StartNew(ProfilerCategory.Internal,"Main Thread");
             drawCalls=ProfilerRecorder.StartNew(ProfilerCategory.Render,"Draw Calls Count");
             gcAlloc=ProfilerRecorder.StartNew(ProfilerCategory.Memory,"GC Allocated In Frame");

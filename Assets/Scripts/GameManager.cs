@@ -39,7 +39,6 @@ public class GameManager : MonoBehaviour, IGameplayControl, ICombatEvents
             }
         }
         if (clock != null && clock.IsConfigured) clock.Initialize();
-        // El contador de FPS se pide al ServiceLocator por su interfaz (no a Bootstrap.Instance).
         if (menu != null && menu.IsConfigured)
             menu.Initialize(ServiceLocator.Get<IAudioSettings>(), ServiceLocator.Get<IFrameRateDisplay>());
         if (skinSelector != null && skinSelector.IsConfigured) skinSelector.Initialize();
@@ -52,33 +51,28 @@ public class GameManager : MonoBehaviour, IGameplayControl, ICombatEvents
         ServiceLocator.Register<IGameplayControl>(this);
     }
 
-    // Se registra en OnEnable y se saca en OnDisable: si el GameManager se apaga
-    // o se destruye, sus sistemas dejan de actualizarse solos.
+    // OnEnable registra los sistemas de la escena en el loop y OnDisable los da de baja.
     private void OnEnable()
     {
         bool hasVehicle = carController != null && carController.IsConfigured;
 
-        // --- Cada frame ---
         if (controlsFeedback != null)
             CustomUpdateManager.RegisterUpdate(controlsFeedback, priority: 0, unscaledTime: true);
         if (menuAtmosphere != null && menuAtmosphere.IsConfigured)
             CustomUpdateManager.RegisterUpdate(menuAtmosphere, priority: 10,
                 group: UpdateGroup.Interface, unscaledTime: true);
 
-        // --- No frecuente: el reloj es solo una barra de UI, con 10 veces por segundo alcanza ---
         if (clock != null && clock.IsConfigured)
             CustomUpdateManager.RegisterUpdate(clock, priority: 20, interval: 0.1f);
 
         if (!hasVehicle) return;
 
-        // --- Física: primero se mueve el auto, después la cámara guarda su rotación
-        //     y al final el combate (enemigos, oleadas, poderes) ---
+        // La cámara toma la rotación del auto después de que se actualiza su física.
         CustomUpdateManager.RegisterPhysics(carController, priority: 0);
         CustomUpdateManager.RegisterPhysics(cameraFollow, priority: 10);
         if (combat != null && combat.IsConfigured)
             CustomUpdateManager.RegisterPhysics(combat, priority: 20);
 
-        // --- Render: primero la cámara se acomoda, después el listener copia su rotación ---
         CustomUpdateManager.RegisterRender(cameraFollow, priority: 0);
         CustomUpdateManager.RegisterRender(audioListener, priority: 10);
     }
@@ -87,7 +81,6 @@ public class GameManager : MonoBehaviour, IGameplayControl, ICombatEvents
     {
         if (other == null || !CompareTag("Player")) return;
         finishLine?.HandleTrigger(other);
-        // Pastillas de poder.
         combat?.HandleTrigger(other);
     }
 
@@ -110,15 +103,11 @@ public class GameManager : MonoBehaviour, IGameplayControl, ICombatEvents
         combat?.HandlePlayerCollision(collision.collider);
     }
 
-    // ---- Avisos del CombatSystem (interfaz ICombatEvents) ----
-
-    // Cada oleada nueva reinicia el reloj con su duración (el reloj solo muestra el tiempo).
+    // Al empezar una oleada, el combate le pasa su duración al reloj a través de ICombatEvents.
     public void OnWaveStarted(float duration) => clock?.StartCounting(duration);
 
-    // Completar todas las oleadas es la victoria: se muestra la pantalla de la FinishLine.
     public void OnAllWavesCompleted() => finishLine?.Complete(Time.timeSinceLevelLoad);
 
-    // Con poder el auto va más rápido que los patrulleros; sin poder, vuelve a lo normal.
     public void OnPlayerSpeedChanged(float multiplier) => carController?.SetSpeedMultiplier(multiplier);
 
     private void OnRaceFinished()

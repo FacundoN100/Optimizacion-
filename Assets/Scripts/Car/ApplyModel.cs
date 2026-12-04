@@ -27,6 +27,7 @@ public sealed class ApplyModel : IDisposable
         if (disposed || renderers.Length == 0) return;
         ReleaseMaterial();
         materialAddress = CarMaterialAddress.Resolve(PlayerPrefs.GetString(SkinPreferenceKey, "Color_Red"));
+        // Addressables carga el material que se eligió en el garaje.
         materialHandle = Addressables.LoadAssetAsync<Material>(materialAddress);
         materialHandle.Completed += OnMaterialLoaded;
     }

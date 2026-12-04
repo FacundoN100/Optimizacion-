@@ -4,7 +4,6 @@ using UnityEditor;
 using UnityEngine;
 using UnityEngine.Rendering;
 
-// Scene dressing is authored once in the editor. The skyline needs a single renderer in Play.
 public static class AsfaltoNightStreet
 {
     const string Folder = "Assets/Settings/AsfaltoGarage/";
@@ -34,8 +33,6 @@ public static class AsfaltoNightStreet
         foreach (Transform prop in environment)
         {
             if (prop.name != "Farol de calle") continue;
-            // The lamp prefab already includes a working spotlight under its luminous head.
-            // Bring the crossarm into the 22-degree camera framing and point it over the lane.
             prop.localScale = Vector3.one * .64f;
             prop.rotation = Quaternion.Euler(0, prop.position.x < 0 ? 180 : 0, 0);
             var lamp = prop.GetComponentInChildren<Light>(true);
@@ -66,7 +63,6 @@ public static class AsfaltoNightStreet
 
         LightPlayer(street.transform, camera);
         var geometry = new SkylineMesh();
-        // The ground intersects the low layer. The top fades to the camera clear color.
         geometry.Gradient(-480, 480, -5, 1, 160, 0x36425d, 0x807081);
         geometry.Gradient(-480, 480, 1, 9, 160, 0x807081, 0x4c567a);
         geometry.Gradient(-480, 480, 9, 24, 160, 0x4c567a, 0x223759);
@@ -78,7 +74,6 @@ public static class AsfaltoNightStreet
         {
             if (child.name != "Silueta urbana") continue;
             var b = child.GetComponent<Renderer>().bounds;
-            // Street-facing end walls were bare brick. Recessed pairs share the skyline mesh.
             for (float y = b.min.y + 1.1f; y < b.max.y - .6f; y += 1.6f)
                 for (float x = b.min.x + .75f; x < b.max.x - .55f; x += 1.55f)
                 {
@@ -96,6 +91,7 @@ public static class AsfaltoNightStreet
             skyline = new GameObject("Horizonte nocturno", typeof(MeshFilter), typeof(MeshRenderer)).transform;
             skyline.SetParent(street.transform, false);
         }
+        // Los edificios y las ventanas del fondo se dibujan con una sola malla.
         skyline.GetComponent<MeshFilter>().sharedMesh = geometry.Save();
         var renderer = skyline.GetComponent<MeshRenderer>();
         renderer.sharedMaterial = SkylineMaterial();
@@ -182,7 +178,6 @@ public static class AsfaltoNightStreet
         const string path = Folder + "Luces de la ciudad.mat";
         var mat = AssetDatabase.LoadAssetAtPath<Material>(path);
         if (mat != null) return mat;
-        // The project's particle shader accepts vertex colours on an ordinary opaque mesh.
         mat = new Material(Shader.Find("Universal Render Pipeline/Particles/Unlit"));
         mat.SetInt("_Cull", (int)CullMode.Off);
         AssetDatabase.CreateAsset(mat, path);

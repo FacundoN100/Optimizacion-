@@ -11,7 +11,6 @@ public sealed class GarageController
     [SerializeField] private TMP_Text stats;
     [SerializeField] private TMP_Text number;
 
-    // All three bodies reuse the existing player handling and health values.
     private const string Details = "VELOCIDAD MAX.  200     SALUD  100\nACELERACION  300\nCONDUCCION ORIGINAL";
     private int selected;
     private int ModelCount => Mathf.Min(models?.Length ?? 0, CarModelChoice.Count);
@@ -36,7 +35,7 @@ public sealed class GarageController
 
     private void Refresh()
     {
-        // Pre-created previews are reused. No Instantiate/Destroy or per-frame Canvas writes.
+        // El garaje reutiliza los modelos y actualiza el panel al entrar o cambiar de auto.
         for (int i = 0; i < models.Length; i++)
             if (models[i] != null && models[i].activeSelf != (i == selected))
                 models[i].SetActive(i == selected);

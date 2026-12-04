@@ -28,7 +28,6 @@ public static class AsfaltoGarageBuilder
             menu = EditorSceneManager.OpenScene("Assets/Scenes/MainMenu.unity");
         }
         AsfaltoPoliceLighting.Apply();
-        // The GT in the garage and on the track uses this same mesh asset.
         AsfaltoPlayerVariants.Apply(GameObject.Find("Police Chase Backdrop/Fugitivo").transform, 2, false);
         EditorSceneManager.MarkSceneDirty(menu);
         EditorSceneManager.SaveScene(menu);
@@ -58,7 +57,6 @@ public static class AsfaltoGarageBuilder
         }
     }
 
-    // Actualiza las escenas guardadas sin reconstruir el garaje ni mover los autos.
     [MenuItem("Tools/Asfalto Rebelde/Actualizar presentacion")]
     public static void UpdatePresentation()
     {
@@ -98,7 +96,6 @@ public static class AsfaltoGarageBuilder
                     continue;
                 }
                 AsfaltoBodywork.Apply(filter.transform);
-                // The menu displays the GT. Each garage preview is named from the same catalog.
                 int variant = 2;
                 for (int i = 0; i < CarModelChoice.Count; i++)
                     if (filter.name == CarModelChoice.Name(i)) variant = i;
@@ -218,7 +215,6 @@ public static class AsfaltoGarageBuilder
 
     private static void EnhanceMainMenu()
     {
-        // Se conserva la camara, la UI y la ubicacion de los autos editadas en la escena.
         Transform backdrop = Find("Police Chase Backdrop");
         if (backdrop == null) throw new InvalidOperationException("Falta la composicion de MainMenu.");
         Transform background = Find("Background");
@@ -248,7 +244,6 @@ public static class AsfaltoGarageBuilder
                         bounds.center.z + (column - 1) * 1.6f), new Vector3(.035f, .8f, .7f),
                         (row + column) % 3 == 0 ? warm : glass);
         }
-        // Faroles existentes del proyecto: misma malla y materiales compartidos.
         var streetLamp = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Models/StreetLights/IntersectionStreetLight.prefab");
         for (int side = -1; side <= 1; side += 2)
             for (int i = 0; i < 3; i++)
@@ -270,7 +265,7 @@ public static class AsfaltoGarageBuilder
         {
             player.GetComponent<MeshRenderer>().sharedMaterial = AssetDatabase.LoadAssetAtPath<Material>("Assets/Models/Materials/PlayerCar_Red.mat");
             Bounds b = player.GetComponent<MeshFilter>().sharedMesh.bounds;
-            // Se reutilizan dos emisores, sin Instantiate/Destroy durante la presentacion.
+            // El humo del menú usa dos emisores en bucle que quedan guardados en la escena.
             var smokePrefab = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Models/Effects/PlayerDriftSmoke.prefab");
             for (int side = -1; side <= 1; side += 2)
             {

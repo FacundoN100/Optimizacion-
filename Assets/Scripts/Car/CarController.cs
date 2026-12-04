@@ -22,7 +22,6 @@ public sealed class CarController : IFixedUpdatable
     private bool smokeEnabled;
     private bool smokeEmitting;
     private float smokeGraceRemaining;
-    // 1 = velocidad normal. Con la pastilla de poder sube (lo cambia SetSpeedMultiplier).
     private float speedMultiplier = 1f;
 
     public bool IsConfigured => body != null && playerInput != null;
@@ -83,19 +82,17 @@ public sealed class CarController : IFixedUpdatable
         float boostedSpeed = cruiseSpeed * speedMultiplier;
         float targetSpeed = isDrifting ? boostedSpeed * driftSpeedFraction : boostedSpeed;
         float nextSpeed = Mathf.MoveTowards(speed, targetSpeed, acceleration * deltaTime);
-        // Less lateral grip lets the body turn ahead of its direction of travel during a drift.
         float grip = isDrifting ? 3.6f : 9f;
         Vector3 direction = carTransform.forward;
         if (speed > 0.1f)
         {
             Vector3 travel = planarVelocity / speed;
-            // A head-on impact can reverse travel. Recover around the car's up axis.
             float headingError = Vector3.SignedAngle(travel, direction, carTransform.up);
             direction = Quaternion.AngleAxis(headingError * Mathf.Clamp01(grip * deltaTime), carTransform.up) * travel;
         }
         body.AddForce(direction * nextSpeed - planarVelocity, ForceMode.VelocityChange);
         float steerAngle = isDrifting ? DriftSteerAngle : DriftSteerAngle * 0.5f;
-        // The wheel must also let the driver turn away from a wall while the car is blocked.
+        // El giro mínimo permite despegarse de una pared incluso con el auto detenido.
         float yawRate = Mathf.Max(65f, nextSpeed * steerAngle);
         float yaw = steering * yawRate * deltaTime;
         body.MoveRotation(body.rotation * Quaternion.Euler(0f, yaw, 0f));
@@ -113,7 +110,6 @@ public sealed class CarController : IFixedUpdatable
         }
     }
 
-    // La usa el GameManager cuando el jugador agarra o pierde el poder.
     public void SetSpeedMultiplier(float multiplier) => speedMultiplier = multiplier;
 
     public void SetMovementEnabled(bool value)

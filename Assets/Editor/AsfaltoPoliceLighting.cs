@@ -20,6 +20,7 @@ public static class AsfaltoPoliceLighting
 
         var original = AssetDatabase.LoadAssetAtPath<GameObject>(Folder + "PoliceCar.fbx");
         var source = original.GetComponentInChildren<MeshFilter>().sharedMesh;
+        // El prefab y los patrulleros del menú comparten las mallas de las ópticas y del reflejo en el piso.
         Mesh glass = SharedMesh("PoliceGlass", () => MakeGlass(source));
         Mesh spill = SharedMesh("PoliceRoadSpill", MakeSpill);
         const string materialPath = Folder + "PoliceOptics.mat";
@@ -111,7 +112,6 @@ public static class AsfaltoPoliceLighting
     private static Mesh MakeGlass(Mesh original)
     {
         var shape = new Surface(false);
-        // Illuminate the factory lenses in place. Coordinates are the FBX's local centimetre scale.
         using (var data = MeshUtility.AcquireReadOnlyMeshData(original))
         using (var points = new NativeArray<Vector3>(original.vertexCount, Allocator.Temp))
         {
@@ -138,7 +138,6 @@ public static class AsfaltoPoliceLighting
         }
         if (shape.Count == 0) throw new InvalidOperationException("No se encontró la barra original de PoliceCar.");
 
-        // Small chamfered headlamp lenses follow the front edge of the bumper.
         foreach (float x in new[] { -.00571f, .00492f })
         {
             const float y = .00516f, z = .01884f, w = .00104f, h = .00061f, bevel = .00018f;
@@ -160,7 +159,6 @@ public static class AsfaltoPoliceLighting
         var shape = new Surface(true);
         for (int side = -1; side <= 1; side += 2)
         {
-            // A soft elliptical flash beside the car; the tires hide its inner edge.
             const int spokes = 16, rings = 3;
             Color sideColor = side < 0 ? Red : Blue;
             float cx = -.000397f + side * .0064f;
@@ -194,7 +192,6 @@ public static class AsfaltoPoliceLighting
         return shape.Build();
     }
 
-    // The two headlight pools widen forward and fade toward their edges.
     private static void AddHeadlightSpill(Surface shape, int side, float centerX, float spacing, float frontZ)
     {
         const int rows = 7, columns = 8;

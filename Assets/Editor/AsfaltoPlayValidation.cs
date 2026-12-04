@@ -7,7 +7,6 @@ using UnityEditor;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 
-// Editor-only observation of manual Play tests. It never loads or edits scenes.
 [InitializeOnLoad]
 public static class AsfaltoPlayValidation
 {
@@ -50,7 +49,6 @@ public static class AsfaltoPlayValidation
         }
         else if (state == PlayModeStateChange.EnteredPlayMode)
         {
-            // Also covers Play with scene reload disabled.
             if (!pending) ScheduleSnapshot(SceneManager.GetActiveScene());
         }
         else if (state == PlayModeStateChange.ExitingPlayMode)
@@ -100,7 +98,6 @@ public static class AsfaltoPlayValidation
             Snapshot();
         }
 
-        // Cached source and fixed sample buffer: no searches or allocations per frame.
         if (observedMusic != null && observedMusic.clip != null)
         {
             lastSourceId = observedMusic.GetInstanceID();
@@ -115,6 +112,7 @@ public static class AsfaltoPlayValidation
         if (value <= 0) return;
         float frameSeconds = Time.unscaledDeltaTime;
         if (frameSeconds <= 0f) return;
+        // Las muestras se guardan en arreglos reservados antes de medir.
         FrameSeconds[collected] = frameSeconds;
         FrameTimes[collected++] = value;
         if (collected == SampleCount) WriteProfilerResult();

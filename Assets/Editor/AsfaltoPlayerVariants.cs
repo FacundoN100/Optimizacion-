@@ -3,8 +3,6 @@ using System.Collections.Generic;
 using UnityEditor;
 using UnityEngine;
 
-// All customisation is baked in the editor. Each kit shares its mesh and existing materials.
-// No changes to the source FBX, the repaired fascia, optical lenses, colliders or handling.
 public static class AsfaltoPlayerVariants
 {
     private const string MeshFolder = "Assets/Models/Materials/";
@@ -52,6 +50,7 @@ public static class AsfaltoPlayerVariants
                 kit = new GameObject(CarModelChoice.VariantName(i), typeof(MeshFilter), typeof(MeshRenderer)).transform;
                 kit.SetParent(root, false);
             }
+            // El auto del garaje y el de la pista comparten la malla de cada variante.
             kit.GetComponent<MeshFilter>().sharedMesh = SharedKit(i);
             MeshRenderer renderer = kit.GetComponent<MeshRenderer>();
             renderer.sharedMaterials = i == 1 ? new[] { trim, lens } : new[] { trim };
@@ -64,14 +63,12 @@ public static class AsfaltoPlayerVariants
     {
         string path = MeshFolder + "PlayerCar_" + CarModelChoice.VariantName(index) + "Kit.asset";
         Mesh existing = AssetDatabase.LoadAssetAtPath<Mesh>(path);
-        // Older GT meshes included a rear wing behind the origin. Keep the same
-        // asset and GUID when converting them to the hood-only trim.
+        // El alerón de la versión anterior del GT deja vértices detrás del origen.
         if (existing && (index != 2 || existing.bounds.min.z >= 0f)) return existing;
         var mesh = new KitMesh();
 
         if (index == 0)
         {
-            // Street: a low front splitter and side skirts between the wheel arches.
             mesh.Box(new Vector3(0, .205f, 2.14f), new Vector3(1.83f, .055f, .35f));
             for (int side = -1; side <= 1; side += 2)
             {
@@ -81,7 +78,6 @@ public static class AsfaltoPlayerVariants
         }
         else if (index == 1)
         {
-            // Rally: auxiliary grille lamps (the factory headlights are untouched) and roof intake.
             mesh.Box(new Vector3(0, 1.202f, .10f), new Vector3(.64f, .16f, .64f));
             mesh.Box(new Vector3(0, 1.21f, .435f), new Vector3(.50f, .085f, .025f));
             mesh.Box(new Vector3(0, .365f, 2.25f), new Vector3(.77f, .06f, .09f));
@@ -93,7 +89,6 @@ public static class AsfaltoPlayerVariants
         }
         else
         {
-            // GT: small hood louvers, clear of the glass and factory lamps.
             for (int side = -1; side <= 1; side += 2)
             {
                 for (int slot = 0; slot < 4; slot++)

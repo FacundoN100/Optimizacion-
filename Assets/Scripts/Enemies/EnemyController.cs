@@ -8,8 +8,7 @@ public class EnemyController
     private const float MaxAcceleration = 60f;
     private const float PatrolSpeedMultiplier = 0.5f;
     private const float StuckSpeedFactor = 0.2f;
-    // Después de recibir un golpe, medio segundo sin poder recibir otro: un mismo
-    // choque puede tocar varias veces y no tiene que contar como varios golpes.
+    // Un mismo choque puede generar varios contactos de física.
     private const float HitCooldown = 0.5f;
 
     private readonly Transform transform;
@@ -24,7 +23,6 @@ public class EnemyController
     private readonly EnemyNavigation navigation;
     private float blockedTime;
     private float speed;
-    // Vida del patrullero: cuántos choques con poder le quedan por aguantar.
     private int health;
     private float hitCooldownLeft;
 
@@ -67,22 +65,17 @@ public class EnemyController
         decisionTimer = settings.DecisionInterval + Random.Range(0f, settings.DecisionInterval);
     }
 
-    // Lo llama el pool cada vez que reutiliza este patrullero en una oleada.
-    // Como el objeto viene de una oleada anterior, hay que dejarlo "como nuevo".
     public void Respawn(Vector3 position, Quaternion rotation, float speedMultiplier, int startHealth)
     {
-        // Cada oleada puede tener patrulleros más rápidos y con más vida.
         speed = settings.Speed * speedMultiplier;
         health = Mathf.Max(1, startHealth);
         hitCooldownLeft = 0f;
 
-        // Se ubica en el punto de aparición ANTES de activarse.
         transform.SetPositionAndRotation(position, rotation);
         SetDeployed(true);
         body.velocity = Vector3.zero;
         body.angularVelocity = Vector3.zero;
 
-        // Se borra todo lo que le quedó de la vez anterior.
         blockedTime = 0f;
         timeSinceLastAttack = settings.AttackCooldown;
         decisionTimer = settings.DecisionInterval + Random.Range(0f, settings.DecisionInterval);
@@ -90,23 +83,15 @@ public class EnemyController
         navigation?.Invalidate();
         ChooseNearestWaypoint();
 
-        // "Aviso por radio": en vez de salir a patrullar, sale hacia donde está el
-        // jugador ahora (modo Search). Si en el camino lo ve, el árbol de decisiones
-        // lo pasa a perseguir; si no, cuando se le acaba la memoria vuelve a patrullar.
         lastSeenPosition = context.player.position;
         context.searchTimeLeft = settings.LineOfSight.MemoryDuration;
         mode = Mode.Search;
     }
 
-    // Dónde está el patrullero (lo usa el EnemySystem para saber si quedó muy lejos).
     public Vector3 Position => transform.position;
 
-    // Condición de muerte: se quedó sin vida.
     public bool IsDead => health <= 0;
 
-    // El jugador (con poder) lo chocó: pierde 1 de vida.
-    // Devuelve false si el golpe no cuenta porque todavía está en el HitCooldown
-    // del golpe anterior.
     public bool TakeHit()
     {
         if (hitCooldownLeft > 0f || health <= 0) return false;
@@ -156,6 +141,7 @@ public class EnemyController
         float minSpeed = speed * PatrolSpeedMultiplier * StuckSpeedFactor;
         blockedTime = horizontalVelocity.sqrMagnitude < minSpeed * minSpeed ? blockedTime + deltaTime : 0f;
         decisionTimer -= deltaTime;
+        // Entre evaluaciones del árbol, la física mantiene la maniobra elegida.
         if (decisionTimer <= 0f)
         {
             Mode previousMode = mode;
@@ -242,9 +228,6 @@ public class EnemyController
         NavigateTo(lastSeenPosition, speed, deltaTime);
     }
 
-    // Escapar (modo poder del jugador): en vez de ir en línea recta para el lado
-    // contrario (y chocarse una pared), va por las calles hacia un punto de patrulla
-    // que esté lejos del jugador, usando el NavMesh igual que en los otros modos.
     private void Flee(float deltaTime)
     {
         Vector3 target = patrolPoints[fleeIndex].position;
@@ -253,7 +236,6 @@ public class EnemyController
         float reachDistance = settings.WaypointReachDistance;
         if (toTarget.sqrMagnitude <= reachDistance * reachDistance)
         {
-            // Llegó: elige otro punto para seguir escapando.
             ChooseFleeWaypoint();
             navigation?.Invalidate();
             target = patrolPoints[fleeIndex].position;
@@ -262,9 +244,6 @@ public class EnemyController
         NavigateTo(target, speed, deltaTime);
     }
 
-    // Elige el punto de patrulla al que el patrullero llega ANTES que el jugador:
-    // el que tiene la mayor diferencia entre "qué tan lejos está del jugador" y
-    // "qué tan lejos está del patrullero". Así no escapa pasando al lado del jugador.
     private void ChooseFleeWaypoint()
     {
         Vector3 self = transform.position;
@@ -273,6 +252,7 @@ public class EnemyController
         for (int i = 0; i < patrolPoints.Length; i++)
         {
             Vector3 point = patrolPoints[i].position;
+            // Para huir, conviene un punto cercano al patrullero y lejano al jugador.
             float score = Vector3.Distance(point, player) - Vector3.Distance(point, self);
             if (score > bestScore)
             {
@@ -282,7 +262,6 @@ public class EnemyController
         }
     }
 
-    // Si se trabó contra algo mientras escapaba, prueba con el punto siguiente.
     private void NextFleeWaypoint()
     {
         fleeIndex = (fleeIndex + 1) % patrolPoints.Length;

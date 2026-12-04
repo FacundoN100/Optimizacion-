@@ -31,11 +31,9 @@ public class Bootstrap : MonoBehaviour
         frameRate = new FrameRateCounter(overlay);
         frameRate.SetGameplayLayout(SceneManager.GetActiveScene().name == "SampleScene");
         SceneManager.activeSceneChanged += OnSceneChanged;
-        // Se registra como servicio: el menú lo pide al ServiceLocator, no a Bootstrap.Instance.
         ServiceLocator.Register<IFrameRateDisplay>(frameRate);
 
-        // Grupo Interface: siguen andando aunque el juego esté en pausa.
-        // El audio corre cada frame (fundidos de música); el contador de FPS cada 0.5 s.
+        // El audio y el contador de FPS siguen activos al pausar Gameplay.
         CustomUpdateManager.RegisterUpdate(gameAudio, priority: 0,
             group: UpdateGroup.Interface, unscaledTime: true);
         CustomUpdateManager.RegisterUpdate(frameRate, priority: 10, interval: 0.5f,

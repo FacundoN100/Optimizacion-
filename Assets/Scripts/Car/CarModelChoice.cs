@@ -1,7 +1,5 @@
 using UnityEngine;
 
-// Player-only catalog. PoliceCar belongs exclusively to the pursuit system.
-// The order matches the original SkinSelectorUI saved indices.
 public static class CarModelChoice
 {
     public const string SkinPreference = "SelectedSkinIndex";
@@ -9,6 +7,7 @@ public static class CarModelChoice
     public const int Count = 3;
     public const string AccessoriesRoot = "Carrocerias del jugador";
 
+    // El índice que guarda el garaje debe coincidir en las tres listas.
     private static readonly string[] VariantNames = { "Street", "Rally", "GT" };
 
     private static readonly string[] Names =
@@ -24,7 +23,7 @@ public static class CarModelChoice
     public static string MaterialAddress(int index) => Materials[Mathf.Clamp(index, 0, Count - 1)];
     public static string VariantName(int index) => VariantNames[Mathf.Clamp(index, 0, Count - 1)];
 
-    // The three kits are serialized in SampleScene. Select once, with no runtime spawning.
+    // Las carrocerías ya están en la escena. Al empezar la carrera se activa la elegida.
     public static void ApplyAccessories(Transform body)
     {
         if (body == null || !body.CompareTag("Player")) return;
@@ -41,7 +40,6 @@ public static class CarModelChoice
 
     public static int ReadSelection()
     {
-        // Material is authoritative because it is also consumed by ApplyModel.
         string material = CarMaterialAddress.Resolve(PlayerPrefs.GetString(MaterialPreference, ""));
         for (int i = 0; i < Count; i++)
             if (Materials[i] == material) return i;

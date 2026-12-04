@@ -34,8 +34,6 @@ public sealed class FrameRateCounter : IUpdatable, IFrameRateDisplay
         label.horizontalAlignment = inRace ? HorizontalAlignmentOptions.Center : HorizontalAlignmentOptions.Right;
     }
 
-    // Se registra como sistema no frecuente (cada 0.5 s): unscaledDeltaTime es
-    // el tiempo que pasó desde la última vez, y los frames se sacan de Time.frameCount.
     public void Tick(float unscaledDeltaTime)
     {
         int frameCount = Time.frameCount;
