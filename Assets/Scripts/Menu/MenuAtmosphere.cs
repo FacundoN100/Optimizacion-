@@ -3,7 +3,7 @@ using UnityEngine;
 
 /// <summary>Presentacion del menu: reutiliza las balizas del gameplay sin otro MonoBehaviour.</summary>
 [Serializable]
-public sealed class MenuAtmosphere : IDisposable
+public sealed class MenuAtmosphere : IUpdatable, IDisposable
 {
     [SerializeField] private Transform[] policeCars;
     private PoliceLights[] lights;

@@ -4,7 +4,7 @@ using UnityEngine.InputSystem;
 using UnityEngine.UI;
 
 [Serializable]
-public sealed class DrivingControlsFeedback
+public sealed class DrivingControlsFeedback : IUpdatable
 {
     [SerializeField] private RectTransform wheelVisual;
     [SerializeField] private Image brakeImage;

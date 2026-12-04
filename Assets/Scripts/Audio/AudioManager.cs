@@ -8,7 +8,7 @@ using UnityEngine.Events;
 using UnityEngine.UI;
 using UnityEngine.InputSystem.OnScreen;
 
-public sealed class AudioManager : IGameAudio, IDisposable
+public sealed class AudioManager : IGameAudio, IUpdatable, IDisposable
 {
     private const string VolumeKey = "Audio.MasterVolume";
     private static readonly ProfilerMarker TickMarker = new ProfilerMarker("GameAudio.Tick");

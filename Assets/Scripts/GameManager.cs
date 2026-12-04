@@ -16,7 +16,6 @@ public class GameManager : MonoBehaviour, IGameplayControl, ICombatEvents
     [SerializeField] private FinishLine finishLine;
     [SerializeField] private CombatSystem combat;
 
-    private CustomUpdateManager updateManager;
     private CarCameraFollow cameraFollow;
     private PlayerAudioListener audioListener;
     private VehicleAudio carAudio;
@@ -48,15 +47,38 @@ public class GameManager : MonoBehaviour, IGameplayControl, ICombatEvents
         ConfigureModels();
         if (combat != null && combat.IsConfigured && carController != null && carController.IsConfigured)
             combat.Initialize(carController.Body, sceneCamera, finishLine, this);
-        bool hasVehicle = carController != null && carController.IsConfigured;
-        if (hasVehicle
-            || (clock != null && clock.IsConfigured)
-            || (menuAtmosphere != null && menuAtmosphere.IsConfigured))
-            updateManager = new CustomUpdateManager(TickFrame,
-                hasVehicle ? TickPhysics : null, hasVehicle ? TickRender : null);
-
-        
         ServiceLocator.Register<IGameplayControl>(this);
+    }
+
+    // Se registra en OnEnable y se saca en OnDisable: si el GameManager se apaga
+    // o se destruye, sus sistemas dejan de actualizarse solos.
+    private void OnEnable()
+    {
+        bool hasVehicle = carController != null && carController.IsConfigured;
+
+        // --- Cada frame ---
+        if (controlsFeedback != null)
+            CustomUpdateManager.RegisterUpdate(controlsFeedback, priority: 0, unscaledTime: true);
+        if (menuAtmosphere != null && menuAtmosphere.IsConfigured)
+            CustomUpdateManager.RegisterUpdate(menuAtmosphere, priority: 10,
+                group: UpdateGroup.Interface, unscaledTime: true);
+
+        // --- No frecuente: el reloj es solo una barra de UI, con 10 veces por segundo alcanza ---
+        if (clock != null && clock.IsConfigured)
+            CustomUpdateManager.RegisterUpdate(clock, priority: 20, interval: 0.1f);
+
+        if (!hasVehicle) return;
+
+        // --- Física: primero se mueve el auto, después la cámara guarda su rotación
+        //     y al final el combate (enemigos, oleadas, poderes) ---
+        CustomUpdateManager.RegisterPhysics(carController, priority: 0);
+        CustomUpdateManager.RegisterPhysics(cameraFollow, priority: 10);
+        if (combat != null && combat.IsConfigured)
+            CustomUpdateManager.RegisterPhysics(combat, priority: 20);
+
+        // --- Render: primero la cámara se acomoda, después el listener copia su rotación ---
+        CustomUpdateManager.RegisterRender(cameraFollow, priority: 0);
+        CustomUpdateManager.RegisterRender(audioListener, priority: 10);
     }
 
     private void OnTriggerEnter(Collider other)
@@ -78,30 +100,6 @@ public class GameManager : MonoBehaviour, IGameplayControl, ICombatEvents
         }
         model = new ApplyModel(renderers.ToArray());
         model.LoadMaterial();
-    }
-
-    private void TickFrame(float deltaTime, float unscaledDeltaTime)
-    {
-        if (this == null || !isActiveAndEnabled) return;
-        if (deltaTime <= 0f) return;
-        clock?.Tick(deltaTime);
-        controlsFeedback?.Tick(unscaledDeltaTime);
-        menuAtmosphere?.Tick(unscaledDeltaTime);
-    }
-
-    private void TickPhysics(float deltaTime)
-    {
-        if (this == null || !isActiveAndEnabled) return;
-        carController?.TickPhysics(deltaTime);
-        cameraFollow?.CapturePhysicsRotation();
-        combat?.TickPhysics(deltaTime);
-    }
-
-    private void TickRender()
-    {
-        if (this == null || !isActiveAndEnabled) return;
-        cameraFollow?.TickRender();
-        audioListener?.TickRender();
     }
 
     private void OnCollisionEnter(Collision collision)
@@ -137,6 +135,14 @@ public class GameManager : MonoBehaviour, IGameplayControl, ICombatEvents
 
     private void OnDisable()
     {
+        CustomUpdateManager.Unregister(controlsFeedback);
+        CustomUpdateManager.Unregister(menuAtmosphere);
+        CustomUpdateManager.Unregister(clock);
+        CustomUpdateManager.Unregister(carController);
+        CustomUpdateManager.Unregister(cameraFollow);
+        CustomUpdateManager.Unregister(combat);
+        CustomUpdateManager.Unregister(audioListener);
+
         carController?.StopDriftSmoke();
         carAudio?.SetRunning(false);
     }
@@ -144,7 +150,6 @@ public class GameManager : MonoBehaviour, IGameplayControl, ICombatEvents
     private void OnDestroy()
     {
         ServiceLocator.Unregister<IGameplayControl>(this);
-        updateManager?.Dispose();
         audioListener?.Dispose();
         cameraFollow?.Dispose();
         carAudio?.Dispose();

@@ -1,7 +1,7 @@
 using System;
 using UnityEngine;
 
-public sealed class CarCameraFollow : IDisposable
+public sealed class CarCameraFollow : IFixedUpdatable, ILateUpdatable, IDisposable
 {
     private readonly Rigidbody body;
     private readonly Transform cameraTransform;
@@ -25,7 +25,8 @@ public sealed class CarCameraFollow : IDisposable
         previousRotation = currentRotation = body.rotation;
     }
 
-    public void CapturePhysicsRotation()
+    // Guarda la rotación del auto en cada paso de física para después suavizarla en TickRender.
+    public void TickPhysics(float deltaTime)
     {
         if (body == null || cameraTransform == null) return;
         previousRotation = currentRotation;

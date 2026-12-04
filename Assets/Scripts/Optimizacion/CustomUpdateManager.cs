@@ -2,96 +2,168 @@ using System;
 using UnityEngine;
 using UnityEngine.LowLevel;
 
-public sealed class CustomUpdateManager : IDisposable
+// Game Loop propio del juego. Ningún script usa Update/FixedUpdate/LateUpdate:
+// los sistemas se registran acá y este manager los llama desde el PlayerLoop de Unity.
+//
+// Uso:
+//   CustomUpdateManager.RegisterUpdate(reloj, priority: 0, interval: 0.1f);
+//   CustomUpdateManager.RegisterPhysics(auto);
+//   CustomUpdateManager.PauseGroup(UpdateGroup.Gameplay);
+//   CustomUpdateManager.Unregister(reloj);
+public static class CustomUpdateManager
 {
+    // Tipos vacíos que solo sirven como "nombre" de nuestros pasos dentro del PlayerLoop.
     private sealed class FramePhase { }
     private sealed class PhysicsPhase { }
-    private sealed class CameraPhase { }
+    private sealed class RenderPhase { }
 
-    private readonly Action<float, float> frameTick;
-    private readonly Action<float> physicsTick;
-    private readonly Action renderTick;
-    private bool disposed;
+    private static readonly UpdateLane frameLane = new UpdateLane();
+    private static readonly UpdateLane physicsLane = new UpdateLane();
+    private static readonly UpdateLane renderLane = new UpdateLane();
 
-    public CustomUpdateManager(Action<float, float> onFrame, Action<float> onPhysics, Action onRender = null)
+    // Un bool por cada valor de UpdateGroup: true = ese grupo está en pausa.
+    private static readonly bool[] pausedGroups = new bool[Enum.GetValues(typeof(UpdateGroup)).Length];
+
+    // ---------- Registro ----------
+
+    // priority: más bajo = se ejecuta antes.
+    // interval: 0 = cada frame. Mayor a 0 = cada esa cantidad de segundos (sistema no frecuente).
+    // unscaledTime: true = no le afecta Time.timeScale.
+    public static void RegisterUpdate(IUpdatable system, int priority = 0, float interval = 0f,
+        UpdateGroup group = UpdateGroup.Gameplay, bool unscaledTime = false)
     {
-        frameTick = onFrame;
-        physicsTick = onPhysics;
-        renderTick = onRender;
+        if (system == null) return;
+        frameLane.Add(system, system.Tick, priority, interval, group, unscaledTime);
+    }
+
+    public static void RegisterPhysics(IFixedUpdatable system, int priority = 0, float interval = 0f,
+        UpdateGroup group = UpdateGroup.Gameplay)
+    {
+        if (system == null) return;
+        physicsLane.Add(system, system.TickPhysics, priority, interval, group, false);
+    }
+
+    public static void RegisterRender(ILateUpdatable system, int priority = 0,
+        UpdateGroup group = UpdateGroup.Gameplay)
+    {
+        if (system == null) return;
+        renderLane.Add(system, _ => system.TickRender(), priority, 0f, group, false);
+    }
+
+    // Lo saca de las tres fases (si estaba en alguna).
+    public static void Unregister(object system)
+    {
+        if (system == null) return;
+        frameLane.Remove(system);
+        physicsLane.Remove(system);
+        renderLane.Remove(system);
+    }
+
+    // ---------- Pausa ----------
+
+    public static void PauseGroup(UpdateGroup group) => pausedGroups[(int)group] = true;
+    public static void ResumeGroup(UpdateGroup group) => pausedGroups[(int)group] = false;
+    public static bool IsGroupPaused(UpdateGroup group) => pausedGroups[(int)group];
+
+    public static void Pause(object system) => SetPaused(system, true);
+    public static void Resume(object system) => SetPaused(system, false);
+
+    private static void SetPaused(object system, bool paused)
+    {
+        if (system == null) return;
+        frameLane.SetPaused(system, paused);
+        physicsLane.SetPaused(system, paused);
+        renderLane.SetPaused(system, paused);
+    }
+
+    // ---------- Ejecución de cada fase ----------
+
+    private static void RunFrame() => frameLane.Run(Time.deltaTime, Time.unscaledDeltaTime, pausedGroups);
+    private static void RunPhysics() => physicsLane.Run(Time.fixedDeltaTime, Time.fixedUnscaledDeltaTime, pausedGroups);
+    private static void RunRender() => renderLane.Run(Time.deltaTime, Time.unscaledDeltaTime, pausedGroups);
+
+    // ---------- Enganche con el PlayerLoop de Unity ----------
+
+    // Corre antes de cargar cualquier escena. Limpia todo por si el Editor
+    // no recarga el dominio entre Play y Play (las variables static sobreviven).
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+    private static void Install()
+    {
+        frameLane.Clear();
+        physicsLane.Clear();
+        renderLane.Clear();
+        Array.Clear(pausedGroups, 0, pausedGroups.Length);
+
         PlayerLoopSystem loop = PlayerLoop.GetCurrentPlayerLoop();
-        bool frameAdded = onFrame == null || InsertBefore(ref loop,
-            typeof(UnityEngine.PlayerLoop.Update.ScriptRunBehaviourUpdate),
-            new PlayerLoopSystem { type = typeof(FramePhase), updateDelegate = TickFrame });
-        bool physicsAdded = onPhysics == null || InsertBefore(ref loop,
-            typeof(UnityEngine.PlayerLoop.FixedUpdate.ScriptRunBehaviourFixedUpdate),
-            new PlayerLoopSystem { type = typeof(PhysicsPhase), updateDelegate = TickPhysics });
-        bool renderAdded = onRender == null || InsertBefore(ref loop,
-            typeof(UnityEngine.PlayerLoop.PreLateUpdate.ScriptRunBehaviourLateUpdate),
-            new PlayerLoopSystem { type = typeof(CameraPhase), updateDelegate = TickRender });
-        if (!frameAdded || !physicsAdded || !renderAdded)
-            throw new InvalidOperationException("The Unity player loop is missing the required update phases.");
+        RemoveOurPhases(ref loop);
+
+        // Cada fase nuestra se mete justo antes de donde Unity llamaría a los
+        // Update / FixedUpdate / LateUpdate de los MonoBehaviour.
+        InsertBefore(ref loop, typeof(UnityEngine.PlayerLoop.Update.ScriptRunBehaviourUpdate),
+            new PlayerLoopSystem { type = typeof(FramePhase), updateDelegate = RunFrame });
+        InsertBefore(ref loop, typeof(UnityEngine.PlayerLoop.FixedUpdate.ScriptRunBehaviourFixedUpdate),
+            new PlayerLoopSystem { type = typeof(PhysicsPhase), updateDelegate = RunPhysics });
+        InsertBefore(ref loop, typeof(UnityEngine.PlayerLoop.PreLateUpdate.ScriptRunBehaviourLateUpdate),
+            new PlayerLoopSystem { type = typeof(RenderPhase), updateDelegate = RunRender });
+
         PlayerLoop.SetPlayerLoop(loop);
+        Application.quitting += Uninstall;
     }
 
-    private void TickFrame()
+    // Al salir de Play saca nuestras fases, si no el Editor las seguiría llamando.
+    private static void Uninstall()
     {
-        if (!disposed) frameTick?.Invoke(Time.deltaTime, Time.unscaledDeltaTime);
+        Application.quitting -= Uninstall;
+        PlayerLoopSystem loop = PlayerLoop.GetCurrentPlayerLoop();
+        RemoveOurPhases(ref loop);
+        PlayerLoop.SetPlayerLoop(loop);
+        frameLane.Clear();
+        physicsLane.Clear();
+        renderLane.Clear();
     }
 
-    private void TickPhysics()
-    {
-        if (!disposed) physicsTick?.Invoke(Time.fixedDeltaTime);
-    }
-
-    private void TickRender()
-    {
-        if (!disposed) renderTick?.Invoke();
-    }
-
+    // El PlayerLoop es un árbol (Update tiene hijos, FixedUpdate tiene hijos, etc).
+    // Se recorre recursivamente hasta encontrar el paso "target" y se mete el nuestro antes.
     private static bool InsertBefore(ref PlayerLoopSystem parent, Type target, PlayerLoopSystem item)
     {
-        PlayerLoopSystem[] systems = parent.subSystemList;
-        if (systems == null) return false;
-        for (int i = 0; i < systems.Length; i++)
+        PlayerLoopSystem[] children = parent.subSystemList;
+        if (children == null) return false;
+
+        for (int i = 0; i < children.Length; i++)
         {
-            if (systems[i].type == target)
+            if (children[i].type == target)
             {
-                var expanded = new PlayerLoopSystem[systems.Length + 1];
-                Array.Copy(systems, 0, expanded, 0, i);
+                // Es un array, no una lista: hay que armar uno nuevo con un lugar más.
+                var expanded = new PlayerLoopSystem[children.Length + 1];
+                Array.Copy(children, 0, expanded, 0, i);
                 expanded[i] = item;
-                Array.Copy(systems, i, expanded, i + 1, systems.Length - i);
+                Array.Copy(children, i, expanded, i + 1, children.Length - i);
                 parent.subSystemList = expanded;
                 return true;
             }
-            if (InsertBefore(ref systems[i], target, item)) return true;
+            if (InsertBefore(ref children[i], target, item)) return true;
         }
         return false;
     }
 
-    public void Dispose()
+    // Recorre el árbol y saca cualquier paso que sea nuestro.
+    private static void RemoveOurPhases(ref PlayerLoopSystem parent)
     {
-        if (disposed) return;
-        disposed = true;
-        PlayerLoopSystem loop = PlayerLoop.GetCurrentPlayerLoop();
-        Remove(ref loop, TickFrame);
-        Remove(ref loop, TickPhysics);
-        Remove(ref loop, TickRender);
-        PlayerLoop.SetPlayerLoop(loop);
-    }
+        PlayerLoopSystem[] children = parent.subSystemList;
+        if (children == null) return;
 
-    private static void Remove(ref PlayerLoopSystem parent, PlayerLoopSystem.UpdateFunction callback)
-    {
-        PlayerLoopSystem[] systems = parent.subSystemList;
-        if (systems == null) return;
-        int count = 0;
-        for (int i = 0; i < systems.Length; i++)
+        int kept = 0;
+        for (int i = 0; i < children.Length; i++)
         {
-            if (systems[i].updateDelegate == callback) continue;
-            PlayerLoopSystem child = systems[i];
-            Remove(ref child, callback);
-            systems[count++] = child;
+            Type type = children[i].type;
+            if (type == typeof(FramePhase) || type == typeof(PhysicsPhase) || type == typeof(RenderPhase))
+                continue;
+
+            PlayerLoopSystem child = children[i];
+            RemoveOurPhases(ref child);
+            children[kept++] = child;
         }
-        if (count != systems.Length) Array.Resize(ref systems, count);
-        parent.subSystemList = systems;
+        if (kept != children.Length) Array.Resize(ref children, kept);
+        parent.subSystemList = children;
     }
 }

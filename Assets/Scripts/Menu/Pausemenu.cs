@@ -47,6 +47,9 @@ public sealed class PauseMenu : IDisposable
 
         previousTimeScale = Time.timeScale;
         isPaused = true;
+        // El manager frena todos los sistemas de gameplay. El timeScale en 0 igual hace falta
+        // para que Unity congele los Rigidbody y las partículas, que no pasan por el manager.
+        CustomUpdateManager.PauseGroup(UpdateGroup.Gameplay);
         Time.timeScale = 0f;
         audio?.SetPaused(true);
         pauseCanvas.gameObject.SetActive(true);
@@ -71,6 +74,7 @@ public sealed class PauseMenu : IDisposable
     {
         if (!isPaused) return;
         Time.timeScale = previousTimeScale;
+        CustomUpdateManager.ResumeGroup(UpdateGroup.Gameplay);
         audio?.SetPaused(false);
         isPaused = false;
     }

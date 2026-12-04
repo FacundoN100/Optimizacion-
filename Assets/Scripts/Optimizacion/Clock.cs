@@ -5,7 +5,7 @@ using UnityEngine.UI;
 // El reloj ya no decide la partida: solo muestra cuánto le queda a la oleada
 // actual (la imagen de tiempo). El fin de cada oleada lo decide el WaveSystem.
 [Serializable]
-public sealed class Clock
+public sealed class Clock : IUpdatable
 {
     [SerializeField] private Image timeFillImage;
     [SerializeField] private GameObject owner;

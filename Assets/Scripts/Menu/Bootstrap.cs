@@ -5,7 +5,6 @@ public class Bootstrap : MonoBehaviour
     public static Bootstrap Instance { get; private set; }
     public FrameRateCounter FrameRate { get; private set; }
     private AudioManager gameAudio;
-    private CustomUpdateManager updates;
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
     private static void EnsureExists()
@@ -29,13 +28,13 @@ public class Bootstrap : MonoBehaviour
         ServiceLocator.Register<IGameAudio>(gameAudio);
         var overlay = Instantiate(Resources.Load<GameObject>("FrameRateOverlay"), transform);
         FrameRate = new FrameRateCounter(overlay);
-        updates = new CustomUpdateManager(TickFrame, null);
-    }
 
-    private void TickFrame(float deltaTime, float unscaledDeltaTime)
-    {
-        gameAudio.Tick(unscaledDeltaTime);
-        FrameRate.Tick(unscaledDeltaTime);
+        // Grupo Interface: siguen andando aunque el juego esté en pausa.
+        // El audio corre cada frame (fundidos de música); el contador de FPS cada 0.5 s.
+        CustomUpdateManager.RegisterUpdate(gameAudio, priority: 0,
+            group: UpdateGroup.Interface, unscaledTime: true);
+        CustomUpdateManager.RegisterUpdate(FrameRate, priority: 10, interval: 0.5f,
+            group: UpdateGroup.Interface, unscaledTime: true);
     }
 
     private void OnApplicationPause(bool paused)
@@ -46,7 +45,8 @@ public class Bootstrap : MonoBehaviour
     private void OnDestroy()
     {
         if (Instance != this) return;
-        updates?.Dispose();
+        CustomUpdateManager.Unregister(gameAudio);
+        CustomUpdateManager.Unregister(FrameRate);
         ServiceLocator.Unregister<IGameAudio>(gameAudio);
         ServiceLocator.Unregister<IAudioSettings>(gameAudio);
         gameAudio?.Dispose();

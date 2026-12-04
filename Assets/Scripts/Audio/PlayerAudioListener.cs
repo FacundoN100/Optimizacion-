@@ -1,7 +1,7 @@
 using System;
 using UnityEngine;
 
-public sealed class PlayerAudioListener : IDisposable
+public sealed class PlayerAudioListener : ILateUpdatable, IDisposable
 {
     private readonly AudioListener cameraListener;
     private readonly AudioListener playerListener;

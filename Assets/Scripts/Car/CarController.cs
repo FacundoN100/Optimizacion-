@@ -3,7 +3,7 @@ using UnityEngine;
 using UnityEngine.InputSystem;
 
 [Serializable]
-public sealed class CarController
+public sealed class CarController : IFixedUpdatable
 {
     [SerializeField, Min(1f)] private float cruiseSpeed = 54f;
     [SerializeField, Min(1f)] private float acceleration = 72f;

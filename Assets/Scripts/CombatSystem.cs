@@ -2,7 +2,7 @@ using System;
 using UnityEngine;
 
 [Serializable]
-public class CombatSystem : IDisposable
+public class CombatSystem : IFixedUpdatable, IDisposable
 {
     [SerializeField] private PlayerHealth playerHealth;
     [SerializeField] private EnemySystem enemies;
