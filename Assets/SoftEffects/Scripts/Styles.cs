@@ -1090,42 +1090,42 @@ namespace Mkey
         public void SetMaterialPoperty(Material material)
         {
             return; // 10.06.2026 
-            //if (use != (material.GetInt("_UseShadows") == 1))
-            //{
-            //    if (SoftEffects.debuglog) Debug.Log("Set shadow material property (use: ) " + use);
-            //    material.SetInt("_UseShadows", use ? 1 : 0);
-            //    EditorUtility.SetDirty(material);
-            //}
-            //if (use)
-            //{
-            //    if (color != material.GetColor("_ShadowColor"))
-            //    {
-            //        if (SoftEffects.debuglog) Debug.Log("Set shadow material property (color ) ");
-            //        material.SetColor("_ShadowColor", color);
-            //        EditorUtility.SetDirty(material);
-            //    }
+            if (use != (material.GetInt("_UseShadows") == 1))
+            {
+                if (SoftEffects.debuglog) Debug.Log("Set shadow material property (use: ) " + use);
+                material.SetInt("_UseShadows", use ? 1 : 0);
+                EditorUtility.SetDirty(material);
+            }
+            if (use)
+            {
+                if (color != material.GetColor("_ShadowColor"))
+                {
+                    if (SoftEffects.debuglog) Debug.Log("Set shadow material property (color ) ");
+                    material.SetColor("_ShadowColor", color);
+                    EditorUtility.SetDirty(material);
+                }
 
-            //    if (material.GetTexture("_ShadowTex") != r_mainTexture)
-            //    {
-            //        if (SoftEffects.debuglog) Debug.Log("Set Shadow material texture ");
-            //        if (r_mainTexture == null) if (SoftEffects.debuglog) Debug.Log("Shadow render texture == null ");
-            //        material.SetTexture("_ShadowTex", r_mainTexture);
-            //        EditorUtility.SetDirty(material);
-            //    }
+                if (material.GetTexture("_ShadowTex") != r_mainTexture)
+                {
+                    if (SoftEffects.debuglog) Debug.Log("Set Shadow material texture ");
+                    if (r_mainTexture == null) if (SoftEffects.debuglog) Debug.Log("Shadow render texture == null ");
+                    material.SetTexture("_ShadowTex", r_mainTexture);
+                    EditorUtility.SetDirty(material);
+                }
 
-            //    if (angleOld != angle || offsetOld != offset || OffsetX != material.GetFloat("_OffsetX") || OffsetY != material.GetFloat("_OffsetY"))
-            //    {
-            //        if (SoftEffects.debuglog) Debug.Log("Set Shadow material property (position ) ");
-            //        OffsetX = -offset * Mathf.Cos(Mathf.Deg2Rad * angle);
-            //        OffsetY = -offset * Mathf.Sin(Mathf.Deg2Rad * angle);
-            //        material.SetFloat("_OffsetX", OffsetX);
-            //        material.SetFloat("_OffsetY", OffsetY);
+                if (angleOld != angle || offsetOld != offset || OffsetX != material.GetFloat("_OffsetX") || OffsetY != material.GetFloat("_OffsetY"))
+                {
+                    if (SoftEffects.debuglog) Debug.Log("Set Shadow material property (position ) ");
+                    OffsetX = -offset * Mathf.Cos(Mathf.Deg2Rad * angle);
+                    OffsetY = -offset * Mathf.Sin(Mathf.Deg2Rad * angle);
+                    material.SetFloat("_OffsetX", OffsetX);
+                    material.SetFloat("_OffsetY", OffsetY);
 
-            //        angleOld = angle;
-            //        offsetOld = offset;
-            //        EditorUtility.SetDirty(material);
-            //    }
-            //}
+                    angleOld = angle;
+                    offsetOld = offset;
+                    EditorUtility.SetDirty(material);
+                }
+            }
         }
 
         public void SaveTexturePanel()
