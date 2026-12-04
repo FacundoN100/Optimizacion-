@@ -33,6 +33,7 @@ public class PlayerHealth : IPlayerHealth
         if (health <= 0f)
         {
             isDead = true;
+            deathCanvas.gameObject.SetActive(true);
             deathCanvas.enabled = true;
             onDeath?.Invoke();
         }

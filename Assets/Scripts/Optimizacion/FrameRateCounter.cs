@@ -25,6 +25,15 @@ public sealed class FrameRateCounter : IUpdatable, IFrameRateDisplay
         PlayerPrefs.Save();
     }
 
+    public void SetGameplayLayout(bool inRace)
+    {
+        RectTransform rect = label.rectTransform;
+        var anchor = new Vector2(inRace ? 0.5f : 1f, 1f);
+        rect.anchorMin = rect.anchorMax = rect.pivot = anchor;
+        rect.anchoredPosition = inRace ? new Vector2(0f, -10f) : new Vector2(-56f, -16f);
+        label.horizontalAlignment = inRace ? HorizontalAlignmentOptions.Center : HorizontalAlignmentOptions.Right;
+    }
+
     // Se registra como sistema no frecuente (cada 0.5 s): unscaledDeltaTime es
     // el tiempo que pasó desde la última vez, y los frames se sacan de Time.frameCount.
     public void Tick(float unscaledDeltaTime)

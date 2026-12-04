@@ -1,4 +1,5 @@
 using UnityEngine;
+using UnityEngine.SceneManagement;
 
 public class Bootstrap : MonoBehaviour
 {
@@ -28,6 +29,8 @@ public class Bootstrap : MonoBehaviour
         ServiceLocator.Register<IGameAudio>(gameAudio);
         var overlay = Instantiate(Resources.Load<GameObject>("FrameRateOverlay"), transform);
         frameRate = new FrameRateCounter(overlay);
+        frameRate.SetGameplayLayout(SceneManager.GetActiveScene().name == "SampleScene");
+        SceneManager.activeSceneChanged += OnSceneChanged;
         // Se registra como servicio: el menú lo pide al ServiceLocator, no a Bootstrap.Instance.
         ServiceLocator.Register<IFrameRateDisplay>(frameRate);
 
@@ -39,6 +42,11 @@ public class Bootstrap : MonoBehaviour
             group: UpdateGroup.Interface, unscaledTime: true);
     }
 
+    private void OnSceneChanged(Scene previous, Scene current)
+    {
+        frameRate.SetGameplayLayout(current.name == "SampleScene");
+    }
+
     private void OnApplicationPause(bool paused)
     {
         if (paused && Instance == this) PlayerPrefs.Save();
@@ -47,6 +55,7 @@ public class Bootstrap : MonoBehaviour
     private void OnDestroy()
     {
         if (Instance != this) return;
+        SceneManager.activeSceneChanged -= OnSceneChanged;
         CustomUpdateManager.Unregister(gameAudio);
         CustomUpdateManager.Unregister(frameRate);
         ServiceLocator.Unregister<IFrameRateDisplay>(frameRate);

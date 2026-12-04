@@ -24,6 +24,7 @@ public sealed class FinishLine : IPointsCounter
     {
         stopClock = onFinished;
         points = 0;
+        if (pointsText != null) pointsText.SetText("Points: {0}", points);
         if (collectibleArcs != null && collectibleArcs.Length > 0)
         {
             arcsByTrigger = new Dictionary<Collider, PointsArc>(collectibleArcs.Length);
@@ -59,7 +60,11 @@ public sealed class FinishLine : IPointsCounter
         int score = (Mathf.Max(0, (int)(100 - timeSpent)) + 1) * (points * 10 + 1);
         if (scoreText != null) scoreText.SetText("{0}", score);
         stopClock?.Invoke();
-        if (VictoryImage != null) VictoryImage.enabled = true;
+        if (VictoryImage != null)
+        {
+            VictoryImage.gameObject.SetActive(true);
+            VictoryImage.enabled = true;
+        }
     }
 
     public void IncreasePoints()

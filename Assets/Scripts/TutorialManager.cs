@@ -1,6 +1,7 @@
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.UI;
+using TMPro;
 
 public class TutorialManager : MonoBehaviour
 {
@@ -9,6 +10,8 @@ public class TutorialManager : MonoBehaviour
     [SerializeField] private Canvas canvas;
     [SerializeField] private PauseMenu pauseMenu;
     [SerializeField] private Button pauseButton;
+    [SerializeField] private Button previousButton;
+    [SerializeField] private TMP_Text nextLabel;
 
     private IGameplayControl gameplay;
     private int currentIndex;
@@ -17,10 +20,7 @@ public class TutorialManager : MonoBehaviour
     {
         gameplay = ServiceLocator.Get<IGameplayControl>();
 
-        if (sprites.Length > 0 && image != null)
-        {
-            image.sprite = sprites[currentIndex];
-        }
+        RefreshPage();
 
         if (pauseMenu != null && pauseMenu.IsConfigured)
         {
@@ -51,11 +51,12 @@ public class TutorialManager : MonoBehaviour
         if (currentIndex < sprites.Length - 1)
         {
             currentIndex++;
-            image.sprite = sprites[currentIndex];
+            RefreshPage();
         }
         else
         {
             canvas.enabled = false;
+            canvas.gameObject.SetActive(false);
             gameplay.BeginRace();
             if (pauseButton != null) pauseButton.gameObject.SetActive(true);
         }
@@ -66,8 +67,15 @@ public class TutorialManager : MonoBehaviour
         if (currentIndex > 0)
         {
             currentIndex--;
-            image.sprite = sprites[currentIndex];
+            RefreshPage();
         }
+    }
+
+    private void RefreshPage()
+    {
+        if (sprites.Length > 0 && image != null) image.sprite = sprites[currentIndex];
+        if (previousButton != null) previousButton.interactable = currentIndex > 0;
+        if (nextLabel != null) nextLabel.text = currentIndex < sprites.Length - 1 ? "Next" : "Start";
     }
 
     private void OnDestroy()
