@@ -38,7 +38,7 @@ namespace Mkey
         private List<TextLine> lines;
         private Text text;
         private List<UIVertex> vList;
-        private float resolut = 0.1f;
+        //private float resolut = 0.1f;
         private Vector3 basePos;
 
         public List<Vector3> handlesPositions;
